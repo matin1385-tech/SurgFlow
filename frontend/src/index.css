@@ -2,11 +2,46 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --lg-fill: #0ea5e9;
+  --lg-on: #10b981;
+  --lg-destructive: #f43f5e;
+  --lg-corner-shape: squircle;
+  --lg-glass-dispersion: 0.75;
+}
+
+/* Vibrant multi-layered clinical aurora backdrop for Liquid Glass refraction */
+.surgflow-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 50% at 12% 10%, rgba(14, 165, 233, 0.34) 0%, transparent 65%),
+    radial-gradient(55% 45% at 88% 15%, rgba(139, 92, 246, 0.32) 0%, transparent 65%),
+    radial-gradient(50% 55% at 50% 92%, rgba(16, 185, 129, 0.24) 0%, transparent 65%),
+    radial-gradient(40% 40% at 82% 75%, rgba(244, 63, 94, 0.20) 0%, transparent 60%),
+    linear-gradient(160deg, #020617 0%, #0b1120 48%, #0f172a 100%);
+}
+
+html[data-theme="light"] .surgflow-backdrop {
+  background:
+    radial-gradient(60% 50% at 12% 10%, rgba(56, 189, 248, 0.35) 0%, transparent 65%),
+    radial-gradient(55% 45% at 88% 15%, rgba(167, 139, 250, 0.32) 0%, transparent 65%),
+    radial-gradient(50% 55% at 50% 92%, rgba(52, 211, 153, 0.25) 0%, transparent 65%),
+    linear-gradient(160deg, #e2e8f0 0%, #f1f5f9 50%, #dbeafe 100%);
+}
+
+html[data-theme="light"] body {
+  background-color: #e2e8f0;
+  color: #0f172a;
+}
+
 .turnover-stripes {
   background-image: repeating-linear-gradient(
     -45deg,
-    rgba(148, 163, 184, 0.25),
-    rgba(148, 163, 184, 0.25) 4px,
+    rgba(148, 163, 184, 0.32),
+    rgba(148, 163, 184, 0.32) 4px,
     transparent 4px,
     transparent 8px
   );

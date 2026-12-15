@@ -2,8 +2,11 @@ import type {
   JobDetailResponse,
   JobStatus,
   JobType,
+  MonteCarloConfig,
   Scenario,
+  ScenarioGenerationConfig,
   ScheduledCase,
+  SolverTuningConfig,
   Specialty,
   ValidationResult,
 } from "../types";
@@ -22,28 +25,41 @@ async function apiJson<T>(path: string, init?: RequestInit): Promise<T> {
   return data as T;
 }
 
-export async function generateScenario(params?: {
-  num_ors?: number;
-  num_cases?: number;
-  seed?: number;
-}): Promise<{ scenario_id: string; scenario: Scenario }> {
+export async function generateScenario(
+  params?: Partial<ScenarioGenerationConfig>
+): Promise<{ scenario_id: string; scenario: Scenario }> {
+  const payload = params
+    ? {
+        scenario_name: params.scenario_name,
+        num_ors: params.num_ors,
+        num_surgeons: params.num_surgeons,
+        num_anesthesiologists: params.num_anesthesiologists,
+        num_cases: params.num_cases,
+        c_arm_units: params.c_arm_units,
+        laparoscopy_units: params.laparoscopy_units,
+        da_vinci_units: params.da_vinci_units,
+        icu_bed_capacity: params.icu_bed_capacity,
+        seed: params.seed,
+      }
+    : {};
   return apiJson("/api/scenarios/generate", {
     method: "POST",
-    body: JSON.stringify(params ?? {}),
+    body: JSON.stringify(payload),
   });
 }
 
 export async function enqueueOptimize(
   scenarioId: string,
-  options?: { duration_quantile?: number | null; time_limit_seconds?: number }
+  solverConfig?: Partial<SolverTuningConfig>
 ): Promise<{ job_id: string; job_type: JobType; status: JobStatus }> {
   return apiJson("/api/jobs/optimize", {
     method: "POST",
     body: JSON.stringify({
       scenario_id: scenarioId,
       solver_config: {
-        time_limit_seconds: options?.time_limit_seconds ?? 12,
-        duration_quantile: options?.duration_quantile ?? null,
+        time_limit_seconds: solverConfig?.time_limit_seconds ?? 15,
+        duration_quantile: solverConfig?.duration_quantile ?? null,
+        weights: solverConfig?.weights,
       },
     }),
   });
@@ -103,7 +119,7 @@ export async function enqueueSimulation(params: {
   scenario_id: string;
   schedule_job_id?: string;
   scheduled_cases?: ScheduledCase[];
-  iterations?: number;
+  simulation_config?: Partial<MonteCarloConfig>;
 }): Promise<{ job_id: string; job_type: JobType; status: JobStatus }> {
   return apiJson("/api/jobs/simulate", {
     method: "POST",
@@ -112,7 +128,8 @@ export async function enqueueSimulation(params: {
       schedule_job_id: params.schedule_job_id,
       scheduled_cases: params.scheduled_cases,
       simulation_config: {
-        iterations: params.iterations ?? 500,
+        iterations: params.simulation_config?.iterations ?? 500,
+        on_time_tolerance_min: params.simulation_config?.on_time_tolerance_min ?? 10,
       },
     }),
   });

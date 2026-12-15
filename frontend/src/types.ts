@@ -189,6 +189,92 @@ export interface JobDetailResponse<TArtifact = unknown> {
   artifact: TArtifact | null;
 }
 
+export interface ScenarioGenerationConfig {
+  preset_label: string;
+  scenario_name: string;
+  num_ors: number;
+  num_surgeons: number;
+  num_anesthesiologists: number;
+  num_cases: number;
+  c_arm_units: number;
+  laparoscopy_units: number;
+  da_vinci_units: number;
+  icu_bed_capacity: number;
+  seed: number;
+}
+
+export interface SolverTuningConfig {
+  time_limit_seconds: number;
+  duration_quantile: number | null;
+  weights: {
+    w_idle: number;
+    w_overtime: number;
+    w_unscheduled: number;
+    w_deviation: number;
+    room_change_penalty: number;
+  };
+}
+
+export interface MonteCarloConfig {
+  iterations: number;
+  on_time_tolerance_min: number;
+}
+
+export const HOSPITAL_PRESETS: Record<string, ScenarioGenerationConfig> = {
+  COMMUNITY: {
+    preset_label: "Community (6 ORs / 65 Cases)",
+    scenario_name: "Community General Hospital — 6 OR Suite",
+    num_ors: 6,
+    num_surgeons: 15,
+    num_anesthesiologists: 4,
+    num_cases: 65,
+    c_arm_units: 3,
+    laparoscopy_units: 3,
+    da_vinci_units: 1,
+    icu_bed_capacity: 8,
+    seed: 42,
+  },
+  REGIONAL: {
+    preset_label: "Regional Trauma (10 ORs / 140 Cases)",
+    scenario_name: "Regional Trauma Center — 10 OR Suite",
+    num_ors: 10,
+    num_surgeons: 28,
+    num_anesthesiologists: 8,
+    num_cases: 140,
+    c_arm_units: 5,
+    laparoscopy_units: 5,
+    da_vinci_units: 2,
+    icu_bed_capacity: 14,
+    seed: 108,
+  },
+  ACADEMIC: {
+    preset_label: "Academic Medical (14 ORs / 220 Cases)",
+    scenario_name: "Academic Medical Center — 14 OR Complex",
+    num_ors: 14,
+    num_surgeons: 40,
+    num_anesthesiologists: 11,
+    num_cases: 220,
+    c_arm_units: 7,
+    laparoscopy_units: 7,
+    da_vinci_units: 3,
+    icu_bed_capacity: 22,
+    seed: 2026,
+  },
+  MEGA: {
+    preset_label: "Mega Tertiary (18 ORs / 300 Cases)",
+    scenario_name: "Mega Tertiary Surgical Campus — 18 ORs",
+    num_ors: 18,
+    num_surgeons: 54,
+    num_anesthesiologists: 14,
+    num_cases: 300,
+    c_arm_units: 9,
+    laparoscopy_units: 9,
+    da_vinci_units: 4,
+    icu_bed_capacity: 30,
+    seed: 777,
+  },
+};
+
 export function formatMinutes(minutes: number): string {
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
