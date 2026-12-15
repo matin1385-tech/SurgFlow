@@ -9,6 +9,7 @@ import {
   type ScheduledCase,
   type Specialty,
 } from "../types";
+import { SectionHeading } from "./SectionHeading";
 
 const TIMELINE_START = 420; // 07:00
 const TIMELINE_END = 1230; // 20:30
@@ -171,15 +172,17 @@ export function GanttChart({
     <Glass variant="regular" style={{ borderRadius: 24, padding: 18 }}>
       {/* Header & Filter Bar */}
       <div className="flex flex-col gap-3 border-b border-white/10 pb-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-sm font-semibold">
-              Interactive Operating Room Gantt Schedule
-            </h2>
-            <p className="text-xs text-slate-400">
-              Click any case to inspect stochastic &amp; clinical details · Drag to override (5-min snap)
-            </p>
-          </div>
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <SectionHeading
+            title="Interactive Operating Room Gantt Schedule"
+            subtitle="Click any surgery block to inspect details · Drag horizontally or across ORs (5-min snap)"
+            guideItems={[
+              "Color coding: Blue = General, Rose = Cardiac, Amber = Orthopedic, Violet = Neuro, Bright Red = Priority-5 Emergency.",
+              "Striped blocks immediately after each surgery show mandatory OR cleaning & sterilization turnover time.",
+              "Amber shaded area past 17:30 represents OR overtime hours.",
+              "Dragging a surgery triggers synchronous hard-constraint validation (OR specialty, turnover, staff shifts, equipment & ICU capacity).",
+            ]}
+          />
 
           <div className="flex flex-wrap items-center gap-2">
             {isValidating ? (
@@ -397,7 +400,7 @@ export function GanttChart({
                               width: `${Math.max(widthPct, 2.2)}%`,
                             }}
                             title={`${sc.case_id} | ${caseMeta?.procedure_name ?? "Emergency"} | ${surgeon?.name ?? sc.surgeon_id} | ${formatMinutes(sc.start_time_min)}–${formatMinutes(sc.end_time_min)}`}
-                            className={`absolute inset-y-1.5 flex flex-col justify-between overflow-hidden rounded-lg border px-2 py-1 text-left text-white shadow-sm transition ${baseColor} ${
+                            className={`animate-block-pop absolute inset-y-1.5 flex flex-col justify-between overflow-hidden rounded-lg border px-2 py-1 text-left text-white shadow-sm transition-all duration-200 hover:brightness-110 ${baseColor} ${
                               isFilteredOut ? "opacity-20" : "opacity-100"
                             } ${
                               sc.is_locked

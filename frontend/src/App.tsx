@@ -50,6 +50,7 @@ import { DisruptionPanel } from "./components/DisruptionPanel";
 import { GanttChart } from "./components/GanttChart";
 import { KpiBar } from "./components/KpiBar";
 import { ScenarioBuilderModal } from "./components/ScenarioBuilderModal";
+import { SectionHeading } from "./components/SectionHeading";
 import { SolverTuningModal } from "./components/SolverTuningModal";
 import { AnalyticsPage } from "./pages/AnalyticsPage";
 import { HospitalSetupPage } from "./pages/HospitalSetupPage";
@@ -89,26 +90,50 @@ const DEFAULT_SOLVER_CONFIG: SolverTuningConfig = {
   },
 };
 
-const PAGE_TITLES: Record<PageKey, { title: string; subtitle: string }> = {
+const PAGE_TITLES: Record<PageKey, { title: string; subtitle: string; guide: string[] }> = {
   SCENARIOS: {
     title: "Hospital Scenarios & Data Intake",
     subtitle: "Create a custom hospital, import JSON, or open a saved plan",
+    guide: [
+      "Start a Custom Hospital Plan to manually enter your own ORs, surgeons, equipment, and surgical cases.",
+      "Upload any previously exported SurgFlow JSON file or generate a 6–18 OR benchmark template to customize.",
+      "Click any saved scenario from MongoDB below to resume editing or re-optimize.",
+    ],
   },
   SETUP: {
     title: "Hospital Resources Setup",
     subtitle: "Configure Operating Rooms, Surgeons, Anesthesiologists, Equipment & ICU",
+    guide: [
+      "Switch between Operating Rooms, Surgeons, Anesthesiologists, and Equipment & ICU tabs.",
+      "Add or remove rooms with specialty tags, cleaning turnover minutes, and overtime limits.",
+      "All resource constraints are strictly enforced by the CP-SAT optimization solver.",
+    ],
   },
   BACKLOG: {
     title: "Surgical Case Backlog",
     subtitle: "Add patient surgeries manually or bulk-import CSV before CP-SAT optimization",
+    guide: [
+      "Fill in the left form to add individual surgical cases with Priority (P1–P5), estimated duration, and log-normal uncertainty (CV%).",
+      "Use 'Sample CSV' and 'Import CSV' to bulk-load dozens or hundreds of real patient cases at once.",
+      "Click 'Save & Run CP-SAT Optimizer' to persist your custom dataset to MongoDB/MinIO and generate an optimal OR schedule.",
+    ],
   },
   SCHEDULE: {
     title: "Operating Room Schedule & Live Disruptions",
     subtitle: "Interactive drag-and-drop Gantt timeline, emergency injection & overrun recovery",
+    guide: [
+      "Drag any unlocked surgery block across time (5-min snap) or between ORs to test manual overrides with instant constraint checking.",
+      "Click any surgery block to open the Case Inspector sheet with log-normal P80 duration and 1-click overrun injection.",
+      "Use the right command panel to inject Priority-5 emergencies, simulate overruns, or tune multi-objective solver weights.",
+    ],
   },
   ANALYTICS: {
     title: "Monte Carlo Risk & Resource Analytics",
     subtitle: "Log-normal stochastic stress-testing, staff workload & waitlist triage",
+    guide: [
+      "Run 250 to 2,000 Monte Carlo iterations sampling log-normal surgery durations to quantify overtime probability and ICU bottleneck risk.",
+      "Switch to 'Resource Utilization & Waitlist' to inspect surgeon/anesthesiologist daily load and high-priority waitlisted cases.",
+    ],
   },
 };
 
@@ -566,8 +591,13 @@ export default function App() {
 
   return (
     <div className="relative min-h-screen">
-      {/* Liquid Glass Refraction Backdrop */}
-      <div className="surgflow-backdrop" data-glisse-backdrop="" />
+      {/* Animated Liquid Glass Refraction Backdrop */}
+      <div className="surgflow-backdrop" data-glisse-backdrop="">
+        <div className="aurora-orb aurora-orb-1" />
+        <div className="aurora-orb aurora-orb-2" />
+        <div className="aurora-orb aurora-orb-3" />
+        <div className="aurora-orb aurora-orb-4" />
+      </div>
 
       <div className="relative z-10 min-h-screen">
         <SidebarProvider defaultOpen>
@@ -739,109 +769,129 @@ export default function App() {
                 </div>
               )}
 
-              {/* Page 1: Scenarios & Data Intake */}
-              {activePage === "SCENARIOS" && (
-                <ScenariosPage
-                  activeScenario={scenario}
-                  savedScenarios={savedScenarios}
-                  loadingList={loadingList}
-                  busyAction={busyAction}
-                  onRefreshList={() => void refreshSavedScenarios()}
-                  onStartCustom={handleStartCustom}
-                  onLoadSaved={(id) => void handleLoadSaved(id)}
-                  onImportJson={handleImportJson}
-                  onOpenTemplateBuilder={() => setScenarioModalOpen(true)}
-                  onGoToSetup={() => setActivePage("SETUP")}
+              {/* Page Title Bar with Interactive Triangle Guide */}
+              <div className="px-1">
+                <SectionHeading
+                  size="lg"
+                  title={pageMeta.title}
+                  subtitle={pageMeta.subtitle}
+                  guideItems={pageMeta.guide}
+                  badge={
+                    scenario ? (
+                      <span className="rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 font-mono text-[11px] text-sky-300">
+                        {scenario.resources.operating_rooms.length} ORs · {scenario.cases.length} Cases
+                      </span>
+                    ) : null
+                  }
                 />
-              )}
+              </div>
 
-              {/* Page 2: Hospital Resources Editor */}
-              {activePage === "SETUP" && (
-                <HospitalSetupPage
-                  scenario={scenario}
-                  hasUnsavedChanges={hasUnsavedChanges}
-                  saving={savingScenario}
-                  onUpdateScenario={handleUpdateScenario}
-                  onSaveScenario={() => void handleSaveScenario()}
-                  onGoToBacklog={() => setActivePage("BACKLOG")}
-                />
-              )}
-
-              {/* Page 3: Surgical Backlog & Case Entry */}
-              {activePage === "BACKLOG" && (
-                <SurgicalBacklogPage
-                  scenario={scenario}
-                  hasUnsavedChanges={hasUnsavedChanges}
-                  saving={savingScenario}
-                  busyAction={busyAction}
-                  onUpdateScenario={handleUpdateScenario}
-                  onSaveScenario={() => void handleSaveScenario()}
-                  onSaveAndOptimize={() => void handleRunOptimize()}
-                />
-              )}
-
-              {/* Page 4: OR Schedule (Gantt & Disruptions) */}
-              {activePage === "SCHEDULE" && (
-                <div className="space-y-5">
-                  <KpiBar
-                    kpis={kpis}
-                    icuCapacity={scenario?.resources.icu_bed_capacity ?? null}
-                    simulation={simulation}
+              {/* Animated Page Content Container */}
+              <div key={activePage} className="animate-page-in">
+                {/* Page 1: Scenarios & Data Intake */}
+                {activePage === "SCENARIOS" && (
+                  <ScenariosPage
+                    activeScenario={scenario}
+                    savedScenarios={savedScenarios}
+                    loadingList={loadingList}
+                    busyAction={busyAction}
+                    onRefreshList={() => void refreshSavedScenarios()}
+                    onStartCustom={handleStartCustom}
+                    onLoadSaved={(id) => void handleLoadSaved(id)}
+                    onImportJson={handleImportJson}
+                    onOpenTemplateBuilder={() => setScenarioModalOpen(true)}
+                    onGoToSetup={() => setActivePage("SETUP")}
                   />
-                  <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
-                    <div className="xl:col-span-9">
-                      <GanttChart
-                        scenario={scenario}
-                        scheduledCases={scheduledCases}
-                        violations={violations}
-                        movedCaseIds={movedCaseIds}
-                        addedCaseIds={addedCaseIds}
-                        hasManualEdits={hasManualEdits}
-                        isValidating={isValidating}
-                        onManualMove={handleManualMove}
-                        onRevertManualEdits={handleRevertManualEdits}
-                        onSelectCase={(sc) => {
-                          setSelectedCase(sc);
-                          setInspectorOpen(true);
-                        }}
-                        selectedCaseId={selectedCase?.case_id ?? null}
-                      />
-                    </div>
-                    <div className="xl:col-span-3">
-                      <DisruptionPanel
-                        hasScenario={scenario !== null}
-                        scheduledCases={scheduledCases}
-                        selectedCaseId={selectedCase?.case_id ?? null}
-                        solverConfig={solverConfig}
-                        monteCarloConfig={monteCarloConfig}
-                        onChangeMonteCarloConfig={setMonteCarloConfig}
-                        onOpenScenarioBuilder={() => setScenarioModalOpen(true)}
-                        onOpenSolverTuning={() => setSolverModalOpen(true)}
-                        onRunOptimize={() => void handleRunOptimize()}
-                        onInjectEmergency={(t, spec) => void handleInjectEmergency(t, spec)}
-                        onSimulateOverrun={(cid, mins) => void handleSimulateOverrun(cid, mins)}
-                        onRunMonteCarlo={() => void handleRunMonteCarlo()}
-                        jobs={jobs}
-                        lastReschedule={lastReschedule}
-                        busyAction={busyAction}
-                      />
+                )}
+
+                {/* Page 2: Hospital Resources Editor */}
+                {activePage === "SETUP" && (
+                  <HospitalSetupPage
+                    scenario={scenario}
+                    hasUnsavedChanges={hasUnsavedChanges}
+                    saving={savingScenario}
+                    onUpdateScenario={handleUpdateScenario}
+                    onSaveScenario={() => void handleSaveScenario()}
+                    onGoToBacklog={() => setActivePage("BACKLOG")}
+                  />
+                )}
+
+                {/* Page 3: Surgical Backlog & Case Entry */}
+                {activePage === "BACKLOG" && (
+                  <SurgicalBacklogPage
+                    scenario={scenario}
+                    hasUnsavedChanges={hasUnsavedChanges}
+                    saving={savingScenario}
+                    busyAction={busyAction}
+                    onUpdateScenario={handleUpdateScenario}
+                    onSaveScenario={() => void handleSaveScenario()}
+                    onSaveAndOptimize={() => void handleRunOptimize()}
+                  />
+                )}
+
+                {/* Page 4: OR Schedule (Gantt & Disruptions) */}
+                {activePage === "SCHEDULE" && (
+                  <div className="space-y-5">
+                    <KpiBar
+                      kpis={kpis}
+                      icuCapacity={scenario?.resources.icu_bed_capacity ?? null}
+                      simulation={simulation}
+                    />
+                    <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+                      <div className="xl:col-span-9">
+                        <GanttChart
+                          scenario={scenario}
+                          scheduledCases={scheduledCases}
+                          violations={violations}
+                          movedCaseIds={movedCaseIds}
+                          addedCaseIds={addedCaseIds}
+                          hasManualEdits={hasManualEdits}
+                          isValidating={isValidating}
+                          onManualMove={handleManualMove}
+                          onRevertManualEdits={handleRevertManualEdits}
+                          onSelectCase={(sc) => {
+                            setSelectedCase(sc);
+                            setInspectorOpen(true);
+                          }}
+                          selectedCaseId={selectedCase?.case_id ?? null}
+                        />
+                      </div>
+                      <div className="xl:col-span-3">
+                        <DisruptionPanel
+                          hasScenario={scenario !== null}
+                          scheduledCases={scheduledCases}
+                          selectedCaseId={selectedCase?.case_id ?? null}
+                          solverConfig={solverConfig}
+                          monteCarloConfig={monteCarloConfig}
+                          onChangeMonteCarloConfig={setMonteCarloConfig}
+                          onOpenScenarioBuilder={() => setScenarioModalOpen(true)}
+                          onOpenSolverTuning={() => setSolverModalOpen(true)}
+                          onRunOptimize={() => void handleRunOptimize()}
+                          onInjectEmergency={(t, spec) => void handleInjectEmergency(t, spec)}
+                          onSimulateOverrun={(cid, mins) => void handleSimulateOverrun(cid, mins)}
+                          onRunMonteCarlo={() => void handleRunMonteCarlo()}
+                          jobs={jobs}
+                          lastReschedule={lastReschedule}
+                          busyAction={busyAction}
+                        />
+                      </div>
                     </div>
                   </div>
-                </div>
-              )}
+                )}
 
-              {/* Page 5: Monte Carlo Risk & Resource Analytics */}
-              {activePage === "ANALYTICS" && (
-                <AnalyticsPage
-                  scenario={scenario}
-                  scheduledCases={scheduledCases}
-                  simulation={simulation}
-                  monteCarloConfig={monteCarloConfig}
-                  onChangeMonteCarloConfig={setMonteCarloConfig}
-                  onRunMonteCarlo={() => void handleRunMonteCarlo()}
-                  busyAction={busyAction}
-                />
-              )}
+                {/* Page 5: Monte Carlo Risk & Resource Analytics */}
+                {activePage === "ANALYTICS" && (
+                  <AnalyticsPage
+                    scenario={scenario}
+                    scheduledCases={scheduledCases}
+                    simulation={simulation}
+                    monteCarloConfig={monteCarloConfig}
+                    onChangeMonteCarloConfig={setMonteCarloConfig}
+                    onRunMonteCarlo={() => void handleRunMonteCarlo()}
+                    busyAction={busyAction}
+                  />
+                )}
+              </div>
             </div>
           </SidebarInset>
         </SidebarProvider>

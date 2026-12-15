@@ -1,6 +1,7 @@
 import { Glass, Progress } from "glisse";
 import { BarChart3 } from "lucide-react";
 import type { SimulationResult } from "../types";
+import { SectionHeading } from "./SectionHeading";
 
 interface RiskAnalyticsPanelProps {
   simulation: SimulationResult | null;
@@ -24,13 +25,16 @@ export function RiskAnalyticsPanel({ simulation }: RiskAnalyticsPanelProps) {
 
   return (
     <Glass variant="regular" style={{ borderRadius: 24, padding: 20 }}>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
-        <div className="flex items-center gap-2">
-          <BarChart3 className="h-4 w-4 text-violet-400" />
-          <h3 className="text-sm font-semibold">
-            Monte Carlo Stochastic Risk Report ({simulation.iterations} Log-Normal Iterations)
-          </h3>
-        </div>
+      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-white/10 pb-3">
+        <SectionHeading
+          title={`Monte Carlo Stochastic Risk Report (${simulation.iterations} Iterations)`}
+          icon={<BarChart3 className="h-4 w-4 text-violet-400" />}
+          guideItems={[
+            "Each iteration draws realistic random surgery durations from each case's Log-Normal(μ, σ) distribution.",
+            "P50 / P95 OT show median and worst-case (95th percentile) daily overtime minutes across all ORs.",
+            "To reduce overtime risk, switch the solver to P80 Buffered Mode and re-run Monte Carlo to compare.",
+          ]}
+        />
         <div className="flex flex-wrap gap-3 font-mono text-xs text-slate-300">
           <span>P50 OT: {simulation.p50_overtime_min.toFixed(0)}m</span>
           <span className="text-amber-300">

@@ -18,6 +18,7 @@ import {
   type Specialty,
   type TrackedJob,
 } from "../types";
+import { SectionHeading } from "./SectionHeading";
 
 interface DisruptionPanelProps {
   hasScenario: boolean;
@@ -82,15 +83,20 @@ export function DisruptionPanel({
     <aside className="flex flex-col gap-4">
       {/* 1. Solver & Scenario Controls */}
       <Glass variant="regular" style={{ borderRadius: 24, padding: 18 }}>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-300">
-            <Cpu className="h-4 w-4 text-sky-400" />
-            Solver Command
-          </div>
-          <span className="rounded-full bg-white/10 px-2 py-0.5 font-mono text-[10px] text-sky-300">
-            {bufferLabel} · {solverConfig.time_limit_seconds}s
-          </span>
-        </div>
+        <SectionHeading
+          size="sm"
+          title="Solver Command"
+          icon={<Cpu className="h-4 w-4 text-sky-400" />}
+          badge={
+            <span className="rounded-full bg-white/10 px-2 py-0.5 font-mono text-[10px] text-sky-300">
+              {bufferLabel} · {solverConfig.time_limit_seconds}s
+            </span>
+          }
+          guideItems={[
+            "CP-SAT Optimization solves your current custom or template scenario with zero hard constraint violations.",
+            "Open 'Tune Weights & Quantile Buffer' to adjust w1–w4 penalties or switch to P75/P80/P85/P90 buffered durations.",
+          ]}
+        />
 
         <div className="mt-3 flex flex-col gap-2.5">
           <Button
@@ -126,10 +132,16 @@ export function DisruptionPanel({
 
       {/* 2. Disruption Injection & Monte Carlo */}
       <Glass variant="regular" style={{ borderRadius: 24, padding: 18 }}>
-        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-300">
-          <Flame className="h-4 w-4 text-rose-400" />
-          Live Disruptions &amp; Risk
-        </div>
+        <SectionHeading
+          size="sm"
+          title="Live Disruptions & Risk"
+          icon={<Flame className="h-4 w-4 text-rose-400" />}
+          guideItems={[
+            "Priority-5 Emergency Arrival: locks in-progress surgeries and inserts a life-threatening emergency within 30 minutes while minimizing elective disruption (w4).",
+            "Active Surgery Overrun: extends a running case by 30–90 minutes and re-optimizes downstream rooms without breaking turnover or staff shifts.",
+            "Monte Carlo Stress Test: samples log-normal surgery durations to quantify overtime probability & ICU bottleneck risk.",
+          ]}
+        />
 
         {/* Emergency Arrival */}
         <div className="mt-3 space-y-2 rounded-2xl border border-rose-500/20 bg-rose-950/20 p-3">
@@ -282,9 +294,14 @@ export function DisruptionPanel({
 
       {/* 3. Live RabbitMQ Job Queue */}
       <Glass variant="regular" style={{ borderRadius: 24, padding: 18 }}>
-        <div className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-          RabbitMQ Async Job Pipeline
-        </div>
+        <SectionHeading
+          size="sm"
+          title="RabbitMQ Async Pipeline"
+          guideItems={[
+            "Tracks asynchronous background jobs dispatched from Next.js to the Python OR-Tools worker via RabbitMQ.",
+            "Statuses update live via Server-Sent Events (SSE): QUEUED → PROCESSING → COMPLETED.",
+          ]}
+        />
         {jobs.length === 0 ? (
           <p className="mt-2 text-xs text-slate-400">No jobs dispatched yet.</p>
         ) : (

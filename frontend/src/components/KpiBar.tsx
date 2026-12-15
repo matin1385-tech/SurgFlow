@@ -1,6 +1,7 @@
 import { Glass, Progress } from "glisse";
 import { Activity, AlertTriangle, BedDouble, CalendarCheck, Clock } from "lucide-react";
 import type { ScheduleKPIs, SimulationResult } from "../types";
+import { SectionHeading } from "./SectionHeading";
 
 interface KpiBarProps {
   kpis: ScheduleKPIs | null;
@@ -74,33 +75,46 @@ export function KpiBar({ kpis, icuCapacity, simulation }: KpiBarProps) {
   ];
 
   return (
-    <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-      {cards.map((card) => {
-        const Icon = card.icon;
-        return (
-          <Glass
-            key={card.label}
-            variant="regular"
-            style={{ borderRadius: 20, padding: 16 }}
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                {card.label}
-              </span>
-              <Icon className={`h-4 w-4 ${card.accent}`} />
-            </div>
-            <div className={`mt-1.5 font-mono text-2xl font-bold ${card.accent}`}>
-              {card.value}
-            </div>
-            <div className="mt-1 truncate text-xs text-slate-400">{card.sub}</div>
-            {card.progress !== null && (
-              <div className="mt-2.5">
-                <Progress aria-label={card.label} value={card.progress} max={100} />
+    <section className="space-y-3">
+      <SectionHeading
+        size="sm"
+        title="Clinical Performance KPIs"
+        guideItems={[
+          "OR Utilization: percentage of standard operating hours (07:30–17:30) actively filled with surgeries.",
+          "Planned Overtime: total minutes extending beyond standard close across all operating rooms.",
+          "Scheduled / Waitlist: cases fit into today's plan versus cases deferred to waitlist (prioritizing P4/P5).",
+          "Peak Post-Op ICU & Monte Carlo OT Risk: downstream bed occupancy and stochastic overrun probability.",
+        ]}
+      />
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        {cards.map((card) => {
+          const Icon = card.icon;
+          return (
+            <Glass
+              key={card.label}
+              variant="regular"
+              className="hover-lift"
+              style={{ borderRadius: 20, padding: 16 }}
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  {card.label}
+                </span>
+                <Icon className={`h-4 w-4 ${card.accent}`} />
               </div>
-            )}
-          </Glass>
-        );
-      })}
+              <div className={`mt-1.5 font-mono text-2xl font-bold ${card.accent}`}>
+                {card.value}
+              </div>
+              <div className="mt-1 truncate text-xs text-slate-400">{card.sub}</div>
+              {card.progress !== null && (
+                <div className="mt-2.5">
+                  <Progress aria-label={card.label} value={card.progress} max={100} />
+                </div>
+              )}
+            </Glass>
+          );
+        })}
+      </div>
     </section>
   );
 }
