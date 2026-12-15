@@ -1,0 +1,26 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: service-app
+    restart: unless-stopped
+    ports:
+      - "8001:8001"
+    environment:
+      - PORT=8001
+      - APP_MODE=api
+      - WEBHOOK_URL=http://fake_backend:8000/webhook
+      - PYTHONUNBUFFERED=1
+    healthcheck:
+      test: ["CMD", "python", "-m", "common.tools.healthcheck"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    volumes:
+      - ./output:/app/output
+      - ./data:/app/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
