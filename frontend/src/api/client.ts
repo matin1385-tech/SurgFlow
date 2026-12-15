@@ -3,6 +3,7 @@ import type {
   JobStatus,
   JobType,
   MonteCarloConfig,
+  SavedScenarioSummary,
   Scenario,
   ScenarioGenerationConfig,
   ScheduledCase,
@@ -23,6 +24,31 @@ async function apiJson<T>(path: string, init?: RequestInit): Promise<T> {
     throw new Error(data.error || `Request failed (${res.status})`);
   }
   return data as T;
+}
+
+export async function listScenarios(): Promise<{ scenarios: SavedScenarioSummary[] }> {
+  return apiJson("/api/scenarios");
+}
+
+export async function fetchScenario(
+  scenarioId: string
+): Promise<{ scenario_id: string; scenario: Scenario }> {
+  return apiJson(`/api/scenarios/${encodeURIComponent(scenarioId)}`);
+}
+
+export async function saveCustomScenario(
+  scenario: Scenario
+): Promise<{ scenario_id: string; scenario: Scenario }> {
+  if (scenario.scenario_id && scenario.scenario_id.trim()) {
+    return apiJson(`/api/scenarios/${encodeURIComponent(scenario.scenario_id)}`, {
+      method: "PUT",
+      body: JSON.stringify(scenario),
+    });
+  }
+  return apiJson("/api/scenarios", {
+    method: "POST",
+    body: JSON.stringify({ ...scenario, scenario_id: undefined }),
+  });
 }
 
 export async function generateScenario(

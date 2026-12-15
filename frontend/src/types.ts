@@ -275,6 +275,168 @@ export const HOSPITAL_PRESETS: Record<string, ScenarioGenerationConfig> = {
   },
 };
 
+export interface SavedScenarioSummary {
+  scenario_id: string;
+  name: string;
+  num_ors: number;
+  num_surgeons: number;
+  num_anesthesiologists: number;
+  num_cases: number;
+  icu_bed_capacity: number;
+  created_at: string;
+}
+
+export function logNormalFromMeanCv(meanMinutes: number, cv = 0.25): { mu: number; sigma: number } {
+  const sigmaSq = Math.log(1 + cv * cv);
+  const sigma = Math.sqrt(sigmaSq);
+  const mu = Math.log(Math.max(15, meanMinutes)) - 0.5 * sigmaSq;
+  return { mu: Number(mu.toFixed(6)), sigma: Number(sigma.toFixed(6)) };
+}
+
+export function createStarterCustomScenario(name = "My Hospital — Custom OR Plan"): Scenario {
+  return {
+    scenario_id: "",
+    name,
+    horizon_start_min: 420,
+    horizon_end_min: 1260,
+    resources: {
+      operating_rooms: [
+        {
+          id: "OR-1",
+          name: "Operating Room 1",
+          specialties: ["GENERAL", "ORTHOPEDIC"],
+          open_time_min: 450,
+          close_time_min: 1050,
+          max_overtime_min: 180,
+          turnover_time_min: 25,
+        },
+        {
+          id: "OR-2",
+          name: "Operating Room 2",
+          specialties: ["CARDIAC", "GENERAL"],
+          open_time_min: 450,
+          close_time_min: 1050,
+          max_overtime_min: 180,
+          turnover_time_min: 25,
+        },
+        {
+          id: "OR-3",
+          name: "Operating Room 3",
+          specialties: ["NEURO", "ORTHOPEDIC"],
+          open_time_min: 450,
+          close_time_min: 1050,
+          max_overtime_min: 180,
+          turnover_time_min: 25,
+        },
+      ],
+      surgeons: [
+        {
+          id: "SURG-01",
+          name: "Dr. Patel",
+          specialty: "GENERAL",
+          shift_start_min: 450,
+          shift_end_min: 1110,
+          max_daily_minutes: 480,
+          buffer_time_min: 15,
+        },
+        {
+          id: "SURG-02",
+          name: "Dr. Chen",
+          specialty: "CARDIAC",
+          shift_start_min: 450,
+          shift_end_min: 1110,
+          max_daily_minutes: 480,
+          buffer_time_min: 15,
+        },
+        {
+          id: "SURG-03",
+          name: "Dr. Alvarez",
+          specialty: "ORTHOPEDIC",
+          shift_start_min: 450,
+          shift_end_min: 1110,
+          max_daily_minutes: 480,
+          buffer_time_min: 15,
+        },
+        {
+          id: "SURG-04",
+          name: "Dr. Haddad",
+          specialty: "NEURO",
+          shift_start_min: 450,
+          shift_end_min: 1110,
+          max_daily_minutes: 480,
+          buffer_time_min: 15,
+        },
+      ],
+      anesthesiologists: [
+        {
+          id: "ANES-01",
+          name: "Dr. Kim",
+          shift_start_min: 450,
+          shift_end_min: 1200,
+          max_daily_minutes: 600,
+          buffer_time_min: 10,
+        },
+        {
+          id: "ANES-02",
+          name: "Dr. Rossi",
+          shift_start_min: 450,
+          shift_end_min: 1200,
+          max_daily_minutes: 600,
+          buffer_time_min: 10,
+        },
+      ],
+      equipment_pools: [
+        { equipment_type: "C_ARM", total_units: 2 },
+        { equipment_type: "LAPAROSCOPY_TOWER", total_units: 2 },
+        { equipment_type: "DA_VINCI_ROBOT", total_units: 1 },
+      ],
+      icu_bed_capacity: 6,
+      icu_stay_window_min: 240,
+    },
+    cases: [
+      {
+        id: "CASE-001",
+        patient_id: "PAT-1001",
+        procedure_name: "Laparoscopic Cholecystectomy",
+        priority: 3,
+        specialty: "GENERAL",
+        surgeon_id: "SURG-01",
+        required_equipment: ["LAPAROSCOPY_TOWER"],
+        requires_icu: false,
+        estimated_duration_min: 70,
+        duration_dist: logNormalFromMeanCv(70, 0.22),
+        is_emergency: false,
+      },
+      {
+        id: "CASE-002",
+        patient_id: "PAT-1002",
+        procedure_name: "Coronary Artery Bypass (CABG)",
+        priority: 4,
+        specialty: "CARDIAC",
+        surgeon_id: "SURG-02",
+        required_equipment: [],
+        requires_icu: true,
+        estimated_duration_min: 190,
+        duration_dist: logNormalFromMeanCv(190, 0.25),
+        is_emergency: false,
+      },
+      {
+        id: "CASE-003",
+        patient_id: "PAT-1003",
+        procedure_name: "Total Knee Arthroplasty",
+        priority: 2,
+        specialty: "ORTHOPEDIC",
+        surgeon_id: "SURG-03",
+        required_equipment: ["C_ARM"],
+        requires_icu: false,
+        estimated_duration_min: 105,
+        duration_dist: logNormalFromMeanCv(105, 0.2),
+        is_emergency: false,
+      },
+    ],
+  };
+}
+
 export function formatMinutes(minutes: number): string {
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
