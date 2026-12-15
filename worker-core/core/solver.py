@@ -354,6 +354,9 @@ class ORSchedulingSolver:
         solver = cp_model.CpSolver()
         solver.parameters.max_time_in_seconds = self.config.time_limit_seconds
         solver.parameters.num_search_workers = self.config.num_workers
+        # For large enterprise hospitals (120+ cases), allow 1.5% relative optimality gap for fast convergence
+        if len(scenario.cases) >= 120:
+            solver.parameters.relative_gap_limit = 0.015
         raw_status = solver.Solve(model)
         solve_time = round(time.perf_counter() - t_start, 4)
         status = _STATUS_MAP.get(raw_status, SolverStatus.UNKNOWN)

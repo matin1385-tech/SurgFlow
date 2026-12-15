@@ -75,6 +75,33 @@ const PROCEDURE_CATALOG: Record<Specialty, ProcedureTemplate[]> = {
       icuProb: 0.05,
       priorityWeights: [0.1, 0.2, 0.4, 0.3],
     },
+    {
+      name: "Whipple Pancreaticoduodenectomy",
+      specialty: "GENERAL",
+      meanMin: 230,
+      cv: 0.28,
+      equipment: [],
+      icuProb: 0.9,
+      priorityWeights: [0.05, 0.15, 0.35, 0.45],
+    },
+    {
+      name: "Robotic Gastrectomy",
+      specialty: "GENERAL",
+      meanMin: 160,
+      cv: 0.25,
+      equipment: ["DA_VINCI_ROBOT"],
+      icuProb: 0.55,
+      priorityWeights: [0.05, 0.2, 0.45, 0.3],
+    },
+    {
+      name: "Thyroidectomy",
+      specialty: "GENERAL",
+      meanMin: 85,
+      cv: 0.19,
+      equipment: [],
+      icuProb: 0.08,
+      priorityWeights: [0.3, 0.35, 0.25, 0.1],
+    },
   ],
   CARDIAC: [
     {
@@ -94,6 +121,24 @@ const PROCEDURE_CATALOG: Record<Specialty, ProcedureTemplate[]> = {
       equipment: [],
       icuProb: 0.9,
       priorityWeights: [0.05, 0.2, 0.4, 0.35],
+    },
+    {
+      name: "Mitral Valve Repair",
+      specialty: "CARDIAC",
+      meanMin: 185,
+      cv: 0.26,
+      equipment: [],
+      icuProb: 0.92,
+      priorityWeights: [0.05, 0.2, 0.35, 0.4],
+    },
+    {
+      name: "Transcatheter Aortic Valve (TAVR)",
+      specialty: "CARDIAC",
+      meanMin: 95,
+      cv: 0.21,
+      equipment: ["C_ARM"],
+      icuProb: 0.45,
+      priorityWeights: [0.1, 0.25, 0.35, 0.3],
     },
     {
       name: "Pacemaker Implantation",
@@ -134,6 +179,24 @@ const PROCEDURE_CATALOG: Record<Specialty, ProcedureTemplate[]> = {
       priorityWeights: [0.1, 0.25, 0.4, 0.25],
     },
     {
+      name: "Rotator Cuff Arthroscopy",
+      specialty: "ORTHOPEDIC",
+      meanMin: 75,
+      cv: 0.19,
+      equipment: ["LAPAROSCOPY_TOWER"],
+      icuProb: 0.02,
+      priorityWeights: [0.45, 0.35, 0.15, 0.05],
+    },
+    {
+      name: "Femoral Fracture ORIF",
+      specialty: "ORTHOPEDIC",
+      meanMin: 120,
+      cv: 0.24,
+      equipment: ["C_ARM"],
+      icuProb: 0.2,
+      priorityWeights: [0.05, 0.15, 0.4, 0.4],
+    },
+    {
       name: "ACL Reconstruction",
       specialty: "ORTHOPEDIC",
       meanMin: 80,
@@ -152,6 +215,24 @@ const PROCEDURE_CATALOG: Record<Specialty, ProcedureTemplate[]> = {
       equipment: [],
       icuProb: 0.9,
       priorityWeights: [0.05, 0.15, 0.35, 0.45],
+    },
+    {
+      name: "Cerebral Aneurysm Clipping",
+      specialty: "NEURO",
+      meanMin: 205,
+      cv: 0.3,
+      equipment: ["C_ARM"],
+      icuProb: 0.95,
+      priorityWeights: [0.05, 0.1, 0.35, 0.5],
+    },
+    {
+      name: "Deep Brain Stimulation Implant",
+      specialty: "NEURO",
+      meanMin: 140,
+      cv: 0.22,
+      equipment: ["C_ARM"],
+      icuProb: 0.5,
+      priorityWeights: [0.15, 0.3, 0.35, 0.2],
     },
     {
       name: "Lumbar Microdiscectomy",
@@ -220,14 +301,14 @@ function logNormalFromMeanCv(meanMinutes: number, cv: number): DurationDistribut
 }
 
 export function generateHospitalScenario(input: GenerateScenarioInput = {}): Scenario {
-  const numOrs = input.num_ors ?? 6;
-  const numSurgeons = input.num_surgeons ?? 15;
-  const numAnesths = input.num_anesthesiologists ?? 4;
-  const numCases = input.num_cases ?? 65;
-  const cArmUnits = input.c_arm_units ?? 3;
-  const lapUnits = input.laparoscopy_units ?? 3;
-  const daVinciUnits = input.da_vinci_units ?? 1;
-  const icuCap = input.icu_bed_capacity ?? 8;
+  const numOrs = input.num_ors ?? 10;
+  const numSurgeons = input.num_surgeons ?? 28;
+  const numAnesths = input.num_anesthesiologists ?? 8;
+  const numCases = input.num_cases ?? 140;
+  const cArmUnits = input.c_arm_units ?? 5;
+  const lapUnits = input.laparoscopy_units ?? 5;
+  const daVinciUnits = input.da_vinci_units ?? 2;
+  const icuCap = input.icu_bed_capacity ?? 14;
   const icuWindow = input.icu_stay_window_min ?? 240;
   const openMin = input.or_open_time_min ?? 450;
   const closeMin = input.or_close_time_min ?? 1050;

@@ -72,6 +72,33 @@ _PROCEDURE_CATALOG: dict[Specialty, list[_ProcedureTemplate]] = {
             icu_prob=0.05,
             priority_weights=(0.10, 0.20, 0.40, 0.30),
         ),
+        _ProcedureTemplate(
+            name="Whipple Pancreaticoduodenectomy",
+            specialty=Specialty.GENERAL,
+            mean_min=230,
+            cv=0.28,
+            equipment=(),
+            icu_prob=0.90,
+            priority_weights=(0.05, 0.15, 0.35, 0.45),
+        ),
+        _ProcedureTemplate(
+            name="Robotic Gastrectomy",
+            specialty=Specialty.GENERAL,
+            mean_min=160,
+            cv=0.25,
+            equipment=(EquipmentType.DA_VINCI_ROBOT,),
+            icu_prob=0.55,
+            priority_weights=(0.05, 0.20, 0.45, 0.30),
+        ),
+        _ProcedureTemplate(
+            name="Thyroidectomy",
+            specialty=Specialty.GENERAL,
+            mean_min=85,
+            cv=0.19,
+            equipment=(),
+            icu_prob=0.08,
+            priority_weights=(0.30, 0.35, 0.25, 0.10),
+        ),
     ],
     Specialty.CARDIAC: [
         _ProcedureTemplate(
@@ -91,6 +118,24 @@ _PROCEDURE_CATALOG: dict[Specialty, list[_ProcedureTemplate]] = {
             equipment=(),
             icu_prob=0.90,
             priority_weights=(0.05, 0.20, 0.40, 0.35),
+        ),
+        _ProcedureTemplate(
+            name="Mitral Valve Repair",
+            specialty=Specialty.CARDIAC,
+            mean_min=185,
+            cv=0.26,
+            equipment=(),
+            icu_prob=0.92,
+            priority_weights=(0.05, 0.20, 0.35, 0.40),
+        ),
+        _ProcedureTemplate(
+            name="Transcatheter Aortic Valve (TAVR)",
+            specialty=Specialty.CARDIAC,
+            mean_min=95,
+            cv=0.21,
+            equipment=(EquipmentType.C_ARM,),
+            icu_prob=0.45,
+            priority_weights=(0.10, 0.25, 0.35, 0.30),
         ),
         _ProcedureTemplate(
             name="Pacemaker Implantation",
@@ -131,6 +176,24 @@ _PROCEDURE_CATALOG: dict[Specialty, list[_ProcedureTemplate]] = {
             priority_weights=(0.10, 0.25, 0.40, 0.25),
         ),
         _ProcedureTemplate(
+            name="Rotator Cuff Arthroscopy",
+            specialty=Specialty.ORTHOPEDIC,
+            mean_min=75,
+            cv=0.19,
+            equipment=(EquipmentType.LAPAROSCOPY_TOWER,),
+            icu_prob=0.02,
+            priority_weights=(0.45, 0.35, 0.15, 0.05),
+        ),
+        _ProcedureTemplate(
+            name="Femoral Fracture ORIF",
+            specialty=Specialty.ORTHOPEDIC,
+            mean_min=120,
+            cv=0.24,
+            equipment=(EquipmentType.C_ARM,),
+            icu_prob=0.20,
+            priority_weights=(0.05, 0.15, 0.40, 0.40),
+        ),
+        _ProcedureTemplate(
             name="ACL Reconstruction",
             specialty=Specialty.ORTHOPEDIC,
             mean_min=80,
@@ -149,6 +212,24 @@ _PROCEDURE_CATALOG: dict[Specialty, list[_ProcedureTemplate]] = {
             equipment=(),
             icu_prob=0.90,
             priority_weights=(0.05, 0.15, 0.35, 0.45),
+        ),
+        _ProcedureTemplate(
+            name="Cerebral Aneurysm Clipping",
+            specialty=Specialty.NEURO,
+            mean_min=205,
+            cv=0.30,
+            equipment=(EquipmentType.C_ARM,),
+            icu_prob=0.95,
+            priority_weights=(0.05, 0.10, 0.35, 0.50),
+        ),
+        _ProcedureTemplate(
+            name="Deep Brain Stimulation Implant",
+            specialty=Specialty.NEURO,
+            mean_min=140,
+            cv=0.22,
+            equipment=(EquipmentType.C_ARM,),
+            icu_prob=0.50,
+            priority_weights=(0.15, 0.30, 0.35, 0.20),
         ),
         _ProcedureTemplate(
             name="Lumbar Microdiscectomy",
@@ -184,20 +265,20 @@ _ANESTH_LAST_NAMES = [
 
 
 class GeneratorConfig(BaseModel):
-    num_ors: int = Field(default=6, ge=2, le=30)
-    num_surgeons: int = Field(default=15, ge=4, le=80)
-    num_anesthesiologists: int = Field(default=4, ge=2, le=30)
-    num_cases: int = Field(default=65, ge=5, le=200)
-    c_arm_units: int = Field(default=3, ge=1, le=20)
-    laparoscopy_units: int = Field(default=3, ge=1, le=20)
-    da_vinci_units: int = Field(default=1, ge=1, le=10)
-    icu_bed_capacity: int = Field(default=8, ge=2, le=100)
+    num_ors: int = Field(default=10, ge=2, le=30)
+    num_surgeons: int = Field(default=28, ge=4, le=120)
+    num_anesthesiologists: int = Field(default=8, ge=2, le=50)
+    num_cases: int = Field(default=140, ge=5, le=500)
+    c_arm_units: int = Field(default=5, ge=1, le=30)
+    laparoscopy_units: int = Field(default=5, ge=1, le=30)
+    da_vinci_units: int = Field(default=2, ge=1, le=15)
+    icu_bed_capacity: int = Field(default=14, ge=2, le=150)
     icu_stay_window_min: int = Field(default=240, ge=60, le=720)
     or_open_time_min: int = Field(default=450, ge=360, le=600)   # 07:30
     or_close_time_min: int = Field(default=1050, ge=840, le=1260)  # 17:30
     or_max_overtime_min: int = Field(default=180, ge=0, le=300)    # up to 20:30
     seed: int | None = Field(default=42)
-    scenario_name: str = Field(default="Metro General Hospital — Daily OR Schedule")
+    scenario_name: str = Field(default="Metro Academic Medical Center — Regional OR Schedule")
 
 
 class HospitalDataGenerator:

@@ -173,3 +173,27 @@ def test_validator_detects_turnover_violation() -> None:
     validation = validate_schedule(scenario, tampered)
     assert not validation.is_valid
     assert any(v.code == "OR_OVERLAP_OR_TURNOVER" for v in validation.violations)
+
+
+def test_solver_high_scale_academic_center_180_cases_zero_violations() -> None:
+    """Enterprise 14-OR, 36-surgeon, 180-case academic medical center solves with zero violations."""
+    scenario = HospitalDataGenerator(
+        GeneratorConfig(
+            num_ors=14,
+            num_surgeons=36,
+            num_anesthesiologists=10,
+            num_cases=180,
+            c_arm_units=6,
+            laparoscopy_units=6,
+            da_vinci_units=3,
+            icu_bed_capacity=20,
+            seed=2026,
+        )
+    ).generate()
+
+    result = ORSchedulingSolver(SolverConfig(time_limit_seconds=12.0, num_workers=8)).solve(scenario)
+    assert result.status in (SolverStatus.OPTIMAL, SolverStatus.FEASIBLE)
+    assert result.kpis.scheduled_count >= 40
+    assert result.kpis.peak_icu_usage <= 20
+    validation = validate_schedule(scenario, result.scheduled_cases)
+    assert validation.is_valid, f"High-scale violations: {validation.violations}"
