@@ -16,6 +16,7 @@ from core.models import (
     HospitalResources,
     OperatingRoom,
     Scenario,
+    ScheduledCase,
     Specialty,
     Surgeon,
     SurgicalCase,
@@ -356,8 +357,13 @@ def generate_emergency_case(
     duration_min: int = 90,
     requires_icu: bool = True,
     case_id: str | None = None,
+    current_schedule: list[ScheduledCase] | None = None,
 ) -> SurgicalCase:
-    """Create a realistic Priority-5 life-threatening emergency case compatible with the scenario."""
+    """Create a realistic Priority-5 life-threatening emergency case compatible with the scenario.
+
+    When `current_schedule` is supplied, prefers an on-call surgeon of the requested specialty
+    who is not locked in an in-progress surgery during [arrival_time_min, arrival_time_min + max_wait_min].
+    """
     target_spec = specialty or Specialty.GENERAL
     eligible_surgeons = [
         s
@@ -367,12 +373,24 @@ def generate_emergency_case(
         and s.shift_end_min >= arrival_time_min + duration_min
     ]
     if not eligible_surgeons:
-        # Fallback to any surgeon of the target specialty
         eligible_surgeons = [s for s in scenario.resources.surgeons if s.specialty == target_spec]
     if not eligible_surgeons:
         eligible_surgeons = list(scenario.resources.surgeons)
 
     surgeon = eligible_surgeons[0]
+    if current_schedule:
+        # Filter out surgeons currently locked in an in-progress surgery overlapping the emergency start window
+        def _earliest_free(surg: Surgeon) -> int:
+            busy_ends = [
+                sc.end_time_min + surg.buffer_time_min
+                for sc in current_schedule
+                if sc.surgeon_id == surg.id and sc.start_time_min <= arrival_time_min
+            ]
+            return max([arrival_time_min, *busy_ends])
+
+        eligible_surgeons.sort(key=_earliest_free)
+        surgeon = eligible_surgeons[0]
+
     dist = DurationDistribution.from_mean_and_cv(mean_minutes=float(duration_min), cv=0.30)
 
     return SurgicalCase(

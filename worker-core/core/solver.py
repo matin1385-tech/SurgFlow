@@ -339,6 +339,15 @@ class ORSchedulingSolver:
         # 4. w4 * Reschedule Deviation Penalty
         objective_terms.extend(deviation_terms)
 
+        # 5. Emergency earliness preference: minimize wait time for life-threatening emergencies
+        for case in scenario.cases:
+            if case.is_emergency and case.id not in locked and case.arrival_time_min is not None:
+                wait_var = model.NewIntVar(0, horizon_end - horizon_start, f"emerg_wait_{case.id}")
+                model.Add(wait_var >= start_vars[case.id] - case.arrival_time_min).OnlyEnforceIf(
+                    is_scheduled_vars[case.id]
+                )
+                objective_terms.append(25 * wait_var)
+
         model.Minimize(sum(objective_terms))
 
         # --- Solve ---
