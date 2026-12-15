@@ -1,0 +1,213 @@
+import type {
+  JobDetailResponse,
+  JobStatus,
+  JobType,
+  Scenario,
+  ScheduledCase,
+  Specialty,
+  ValidationResult,
+} from "../types";
+
+const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:3001";
+
+async function apiJson<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${API_BASE}${path}`, {
+    headers: { "Content-Type": "application/json" },
+    ...init,
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.error || `Request failed (${res.status})`);
+  }
+  return data as T;
+}
+
+export async function generateScenario(params?: {
+  num_ors?: number;
+  num_cases?: number;
+  seed?: number;
+}): Promise<{ scenario_id: string; scenario: Scenario }> {
+  return apiJson("/api/scenarios/generate", {
+    method: "POST",
+    body: JSON.stringify(params ?? {}),
+  });
+}
+
+export async function enqueueOptimize(
+  scenarioId: string,
+  options?: { duration_quantile?: number | null; time_limit_seconds?: number }
+): Promise<{ job_id: string; job_type: JobType; status: JobStatus }> {
+  return apiJson("/api/jobs/optimize", {
+    method: "POST",
+    body: JSON.stringify({
+      scenario_id: scenarioId,
+      solver_config: {
+        time_limit_seconds: options?.time_limit_seconds ?? 12,
+        duration_quantile: options?.duration_quantile ?? null,
+      },
+    }),
+  });
+}
+
+export async function enqueueOverrunDisruption(params: {
+  scenario_id: string;
+  baseline_job_id?: string;
+  scheduled_cases?: ScheduledCase[];
+  case_id: string;
+  current_time_min: number;
+  overrun_minutes: number;
+}): Promise<{ job_id: string; job_type: JobType; status: JobStatus }> {
+  return apiJson("/api/jobs/disrupt", {
+    method: "POST",
+    body: JSON.stringify({
+      scenario_id: params.scenario_id,
+      baseline_job_id: params.baseline_job_id,
+      scheduled_cases: params.scheduled_cases,
+      disruption: {
+        disruption_type: "OVERRUN",
+        case_id: params.case_id,
+        current_time_min: params.current_time_min,
+        overrun_minutes: params.overrun_minutes,
+      },
+    }),
+  });
+}
+
+export async function enqueueEmergencyDisruption(params: {
+  scenario_id: string;
+  baseline_job_id?: string;
+  scheduled_cases?: ScheduledCase[];
+  current_time_min: number;
+  specialty: Specialty;
+  duration_min?: number;
+}): Promise<{ job_id: string; job_type: JobType; status: JobStatus }> {
+  return apiJson("/api/jobs/disrupt", {
+    method: "POST",
+    body: JSON.stringify({
+      scenario_id: params.scenario_id,
+      baseline_job_id: params.baseline_job_id,
+      scheduled_cases: params.scheduled_cases,
+      disruption: {
+        disruption_type: "EMERGENCY",
+        current_time_min: params.current_time_min,
+        specialty: params.specialty,
+        max_start_delay_min: 30,
+        duration_min: params.duration_min ?? 75,
+        requires_icu: true,
+      },
+    }),
+  });
+}
+
+export async function enqueueSimulation(params: {
+  scenario_id: string;
+  schedule_job_id?: string;
+  scheduled_cases?: ScheduledCase[];
+  iterations?: number;
+}): Promise<{ job_id: string; job_type: JobType; status: JobStatus }> {
+  return apiJson("/api/jobs/simulate", {
+    method: "POST",
+    body: JSON.stringify({
+      scenario_id: params.scenario_id,
+      schedule_job_id: params.schedule_job_id,
+      scheduled_cases: params.scheduled_cases,
+      simulation_config: {
+        iterations: params.iterations ?? 500,
+      },
+    }),
+  });
+}
+
+export async function fetchJobDetail<T = unknown>(
+  jobId: string
+): Promise<JobDetailResponse<T>> {
+  return apiJson(`/api/jobs/${encodeURIComponent(jobId)}`);
+}
+
+export async function validateScheduleApi(
+  scenario: Scenario,
+  scheduledCases: ScheduledCase[]
+): Promise<ValidationResult> {
+  return apiJson("/api/schedule/validate", {
+    method: "POST",
+    body: JSON.stringify({
+      scenario,
+      scheduled_cases: scheduledCases,
+    }),
+  });
+}
+
+/**
+ * Subscribe to real-time SSE job status updates from Next.js BFF (backed by RabbitMQ `job_events`),
+ * automatically falling back to polling if the SSE stream drops.
+ */
+export function watchJobStatus(
+  jobId: string,
+  callbacks: {
+    onStatus: (status: JobStatus, error?: string | null) => void;
+    onComplete: () => void;
+    onError: (message: string) => void;
+  }
+): () => void {
+  let closed = false;
+  let pollTimer: number | null = null;
+  let es: EventSource | null = null;
+
+  const stop = () => {
+    if (closed) return;
+    closed = true;
+    if (pollTimer !== null) window.clearInterval(pollTimer);
+    if (es) es.close();
+  };
+
+  const startPollingFallback = () => {
+    if (closed || pollTimer !== null) return;
+    pollTimer = window.setInterval(async () => {
+      if (closed) return;
+      try {
+        const detail = await fetchJobDetail(jobId);
+        callbacks.onStatus(detail.status, detail.error);
+        if (detail.status === "COMPLETED") {
+          stop();
+          callbacks.onComplete();
+        } else if (detail.status === "FAILED") {
+          stop();
+          callbacks.onError(detail.error || "Job failed");
+        }
+      } catch (err) {
+        // Keep polling on transient network error
+        console.warn("Job poll warning:", err);
+      }
+    }, 1500);
+  };
+
+  try {
+    es = new EventSource(`${API_BASE}/api/jobs/${encodeURIComponent(jobId)}/events`);
+    es.addEventListener("status", (event) => {
+      if (closed) return;
+      const payload = JSON.parse((event as MessageEvent).data) as {
+        status: JobStatus;
+        error?: string | null;
+      };
+      callbacks.onStatus(payload.status, payload.error);
+      if (payload.status === "COMPLETED") {
+        stop();
+        callbacks.onComplete();
+      } else if (payload.status === "FAILED") {
+        stop();
+        callbacks.onError(payload.error || "Job failed");
+      }
+    });
+    es.onerror = () => {
+      if (es) {
+        es.close();
+        es = null;
+      }
+      startPollingFallback();
+    };
+  } catch {
+    startPollingFallback();
+  }
+
+  return stop;
+}
