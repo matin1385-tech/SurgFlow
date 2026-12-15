@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import { Button, Glass, SearchField, SegmentedControl, Spinner, Switch } from "glisse";
 import { AlertOctagon, Lock, RotateCcw, ShieldAlert, ShieldCheck, Wrench } from "lucide-react";
 import {
   formatMinutes,
@@ -15,10 +16,10 @@ const TIMELINE_SPAN = TIMELINE_END - TIMELINE_START;
 const HOUR_TICKS = [420, 480, 540, 600, 660, 720, 780, 840, 900, 960, 1020, 1080, 1140, 1200];
 
 const SPECIALTY_STYLES: Record<Specialty, string> = {
-  GENERAL: "bg-sky-600/90 border-sky-400/70 hover:bg-sky-500/90",
-  CARDIAC: "bg-rose-600/90 border-rose-400/70 hover:bg-rose-500/90",
-  ORTHOPEDIC: "bg-amber-600/90 border-amber-400/70 hover:bg-amber-500/90",
-  NEURO: "bg-violet-600/90 border-violet-400/70 hover:bg-violet-500/90",
+  GENERAL: "bg-sky-600/85 border-sky-300/70 hover:bg-sky-500/90",
+  CARDIAC: "bg-rose-600/85 border-rose-300/70 hover:bg-rose-500/90",
+  ORTHOPEDIC: "bg-amber-600/85 border-amber-300/70 hover:bg-amber-500/90",
+  NEURO: "bg-violet-600/85 border-violet-300/70 hover:bg-violet-500/90",
 };
 
 const EQUIPMENT_SHORT: Record<EquipmentType, string> = {
@@ -37,7 +38,7 @@ interface GanttChartProps {
   isValidating: boolean;
   onManualMove: (caseId: string, newOrId: string, newStartMin: number) => void;
   onRevertManualEdits: () => void;
-  onSelectCase?: (sc: ScheduledCase) => void;
+  onSelectCase: (sc: ScheduledCase) => void;
   selectedCaseId?: string | null;
 }
 
@@ -56,6 +57,10 @@ export function GanttChart({
 }: GanttChartProps) {
   const [draggingCaseId, setDraggingCaseId] = useState<string | null>(null);
   const [dragHoverOrId, setDragHoverOrId] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [specialtyFilter, setSpecialtyFilter] = useState<string>("ALL");
+  const [icuOnly, setIcuOnly] = useState(false);
+  const [zoomMode, setZoomMode] = useState<string>("STANDARD");
   const dragOffsetRatioRef = useRef<number>(0);
 
   const violatingCaseIds = useMemo(() => {
@@ -76,17 +81,47 @@ export function GanttChart({
     [scenario]
   );
 
+  const matchesFilter = (sc: ScheduledCase): boolean => {
+    const meta = caseMap.get(sc.case_id);
+    const surgeon = surgeonMap.get(sc.surgeon_id);
+    if (specialtyFilter !== "ALL" && meta && meta.specialty !== specialtyFilter) {
+      return false;
+    }
+    if (icuOnly && !meta?.requires_icu) {
+      return false;
+    }
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      const hay = `${sc.case_id} ${sc.or_id} ${meta?.procedure_name ?? ""} ${surgeon?.name ?? ""}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  };
+
   if (!scenario) {
     return (
-      <div className="flex h-80 items-center justify-center rounded-xl border border-slate-800 bg-slate-900/50 text-sm text-slate-400">
-        Generate a hospital scenario and run CP-SAT Optimization to populate the OR Gantt timeline.
-      </div>
+      <Glass variant="regular" style={{ borderRadius: 24, padding: 48 }}>
+        <div className="flex flex-col items-center justify-center gap-2 text-center text-sm text-slate-400">
+          <p className="font-medium text-slate-200">No Hospital Scenario Loaded</p>
+          <p className="max-w-md text-xs">
+            Open the Scenario Builder or click Generate Scenario to build a 6–18 OR hospital dataset, then run CP-SAT Optimization.
+          </p>
+        </div>
+      </Glass>
     );
   }
 
   const rooms = scenario.resources.operating_rooms;
   const toPct = (min: number) =>
     Math.max(0, Math.min(100, ((min - TIMELINE_START) / TIMELINE_SPAN) * 100));
+
+  const minWidthClass =
+    zoomMode === "WIDE"
+      ? "min-w-[1400px]"
+      : zoomMode === "COMPACT"
+        ? "min-w-[780px]"
+        : "min-w-[1040px]";
+  const rowHeightClass = zoomMode === "COMPACT" ? "h-16" : "h-20";
 
   const handleDragStart = (
     e: React.DragEvent<HTMLDivElement>,
@@ -133,61 +168,93 @@ export function GanttChart({
   const stdClosePct = toPct(stdCloseMin);
 
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-900/80 shadow-lg">
-      {/* Header & Validation Status */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 px-4 py-3">
-        <div>
-          <h2 className="text-sm font-semibold text-slate-100">
-            Interactive Operating Room Gantt Schedule
-          </h2>
-          <p className="text-xs text-slate-400">
-            Drag any unlocked surgery horizontally or across ORs to test manual overrides (5-min snap, instant constraint check).
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Specialty Legend */}
-          <div className="hidden items-center gap-2 text-[11px] text-slate-300 xl:flex">
-            {(["GENERAL", "CARDIAC", "ORTHOPEDIC", "NEURO"] as Specialty[]).map((spec) => (
-              <span key={spec} className="flex items-center gap-1">
-                <span className={`h-2.5 w-2.5 rounded-sm ${SPECIALTY_STYLES[spec].split(" ")[0]}`} />
-                {spec}
-              </span>
-            ))}
+    <Glass variant="regular" style={{ borderRadius: 24, padding: 18 }}>
+      {/* Header & Filter Bar */}
+      <div className="flex flex-col gap-3 border-b border-white/10 pb-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-semibold">
+              Interactive Operating Room Gantt Schedule
+            </h2>
+            <p className="text-xs text-slate-400">
+              Click any case to inspect stochastic &amp; clinical details · Drag to override (5-min snap)
+            </p>
           </div>
 
-          {isValidating ? (
-            <span className="rounded-full bg-slate-800 px-2.5 py-1 text-xs text-sky-300">
-              Validating...
-            </span>
-          ) : violations.length > 0 ? (
-            <span className="flex items-center gap-1.5 rounded-full border border-rose-500/40 bg-rose-950/70 px-2.5 py-1 text-xs font-medium text-rose-300">
-              <ShieldAlert className="h-3.5 w-3.5" />
-              {violations.length} Hard Violation{violations.length > 1 ? "s" : ""}
-            </span>
-          ) : scheduledCases.length > 0 ? (
-            <span className="flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-950/50 px-2.5 py-1 text-xs font-medium text-emerald-300">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              Zero Violations
-            </span>
-          ) : null}
+          <div className="flex flex-wrap items-center gap-2">
+            {isValidating ? (
+              <span className="flex items-center gap-1.5 text-xs text-sky-300">
+                <Spinner size="sm" />
+                Validating...
+              </span>
+            ) : violations.length > 0 ? (
+              <span className="flex items-center gap-1.5 rounded-full border border-rose-500/40 bg-rose-950/60 px-2.5 py-1 text-xs font-medium text-rose-300">
+                <ShieldAlert className="h-3.5 w-3.5" />
+                {violations.length} Hard Violation{violations.length > 1 ? "s" : ""}
+              </span>
+            ) : scheduledCases.length > 0 ? (
+              <span className="flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-950/40 px-2.5 py-1 text-xs font-medium text-emerald-300">
+                <ShieldCheck className="h-3.5 w-3.5" />
+                Zero Violations
+              </span>
+            ) : null}
 
-          {hasManualEdits && (
-            <button
-              type="button"
-              onClick={onRevertManualEdits}
-              className="flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-200 transition hover:bg-slate-700"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              Revert Edits
-            </button>
-          )}
+            {hasManualEdits && (
+              <Button size="sm" icon={<RotateCcw />} onClick={onRevertManualEdits}>
+                Revert Edits
+              </Button>
+            )}
+          </div>
+        </div>
+
+        {/* Interactive Filter Controls (Glisse native controls) */}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="w-52">
+            <SearchField
+              aria-label="Filter cases or surgeons"
+              size="sm"
+              placeholder="Search case, surgeon..."
+              value={searchQuery}
+              onValueChange={setSearchQuery}
+            />
+          </div>
+
+          <SegmentedControl
+            aria-label="Filter by specialty"
+            size="sm"
+            value={specialtyFilter}
+            onValueChange={setSpecialtyFilter}
+            items={[
+              { value: "ALL", label: "All" },
+              { value: "GENERAL", label: "Gen" },
+              { value: "CARDIAC", label: "Card" },
+              { value: "ORTHOPEDIC", label: "Ortho" },
+              { value: "NEURO", label: "Neuro" },
+            ]}
+          />
+
+          <SegmentedControl
+            aria-label="Timeline zoom level"
+            size="sm"
+            value={zoomMode}
+            onValueChange={setZoomMode}
+            items={[
+              { value: "COMPACT", label: "Compact" },
+              { value: "STANDARD", label: "Std" },
+              { value: "WIDE", label: "Wide" },
+            ]}
+          />
+
+          <label className="ml-auto flex items-center gap-2 text-xs text-slate-300">
+            <span>ICU Only</span>
+            <Switch aria-label="Show ICU cases only" checked={icuOnly} onCheckedChange={setIcuOnly} />
+          </label>
         </div>
       </div>
 
       {/* Hard Constraint Violation Alert Banner */}
       {violations.length > 0 && (
-        <div className="border-b border-rose-500/30 bg-rose-950/40 px-4 py-2.5">
+        <div className="mt-3 rounded-xl border border-rose-500/40 bg-rose-950/50 px-4 py-2.5">
           <div className="flex items-center gap-2 text-xs font-semibold text-rose-300">
             <AlertOctagon className="h-4 w-4 shrink-0" />
             Hard Constraint Violations Detected (Manual Override)
@@ -208,14 +275,14 @@ export function GanttChart({
       )}
 
       {/* Gantt Grid */}
-      <div className="overflow-x-auto p-4">
-        <div className="min-w-[920px]">
+      <div className="mt-3 overflow-x-auto pb-1">
+        <div className={minWidthClass}>
           {/* Time Axis */}
           <div className="mb-2 flex">
             <div className="w-40 shrink-0 pr-3 text-xs font-medium text-slate-400">
-              Operating Room
+              Operating Room ({rooms.length})
             </div>
-            <div className="relative h-6 flex-1 border-b border-slate-800">
+            <div className="relative h-6 flex-1 border-b border-white/10">
               {HOUR_TICKS.map((tick) => (
                 <div
                   key={tick}
@@ -229,7 +296,7 @@ export function GanttChart({
           </div>
 
           {/* Room Rows */}
-          <div className="space-y-2.5">
+          <div className="space-y-2">
             {rooms.map((room) => {
               const roomCases = scheduledCases.filter((sc) => sc.or_id === room.id);
               const isDropTarget = dragHoverOrId === room.id;
@@ -239,18 +306,16 @@ export function GanttChart({
                   {/* Y-axis label */}
                   <div className="flex w-40 shrink-0 flex-col justify-center pr-3">
                     <div className="flex items-center justify-between">
-                      <span className="font-mono text-xs font-bold text-slate-100">
-                        {room.id}
-                      </span>
-                      <span className="text-[10px] text-slate-500">
-                        +{room.turnover_time_min}m clean
+                      <span className="font-mono text-xs font-bold">{room.id}</span>
+                      <span className="text-[10px] text-slate-400">
+                        +{room.turnover_time_min}m
                       </span>
                     </div>
                     <div className="mt-1 flex flex-wrap gap-1">
                       {room.specialties.map((s) => (
                         <span
                           key={s}
-                          className="rounded bg-slate-800 px-1.5 py-0.5 text-[9px] font-medium text-slate-300"
+                          className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-medium text-slate-300"
                         >
                           {s.slice(0, 4)}
                         </span>
@@ -266,31 +331,28 @@ export function GanttChart({
                     }}
                     onDragLeave={() => setDragHoverOrId(null)}
                     onDrop={(e) => handleRowDrop(e, room.id)}
-                    className={`relative h-20 flex-1 overflow-hidden rounded-lg border transition ${
+                    className={`relative ${rowHeightClass} flex-1 overflow-hidden rounded-xl border transition ${
                       isDropTarget
-                        ? "border-sky-400 bg-sky-950/30"
-                        : "border-slate-800 bg-slate-950/70"
+                        ? "border-sky-400 bg-sky-950/40"
+                        : "border-white/10 bg-slate-950/55"
                     }`}
                   >
-                    {/* Vertical hour gridlines */}
                     {HOUR_TICKS.map((tick) => (
                       <div
                         key={tick}
                         style={{ left: `${toPct(tick)}%` }}
-                        className="pointer-events-none absolute inset-y-0 border-l border-slate-800/70"
+                        className="pointer-events-none absolute inset-y-0 border-l border-white/5"
                       />
                     ))}
 
-                    {/* Overtime shading past standard close (17:30) */}
                     <div
                       style={{
                         left: `${stdClosePct}%`,
                         width: `${100 - stdClosePct}%`,
                       }}
-                      className="pointer-events-none absolute inset-y-0 border-l border-dashed border-amber-500/60 bg-amber-950/15"
+                      className="pointer-events-none absolute inset-y-0 border-l border-dashed border-amber-400/60 bg-amber-500/10"
                     />
 
-                    {/* Scheduled Case Blocks + Turnover Gaps */}
                     {roomCases.map((sc) => {
                       const caseMeta = caseMap.get(sc.case_id);
                       const surgeon = surgeonMap.get(sc.surgeon_id);
@@ -300,41 +362,47 @@ export function GanttChart({
                         (room.turnover_time_min / TIMELINE_SPAN) * 100;
 
                       const isViolating = violatingCaseIds.has(sc.case_id);
-                      const isEmergency = caseMeta?.priority === 5 || sc.case_id.startsWith("EMERG");
+                      const isEmergency =
+                        caseMeta?.priority === 5 || sc.case_id.startsWith("EMERG");
                       const isMoved = movedCaseIds.has(sc.case_id);
                       const isAdded = addedCaseIds.has(sc.case_id);
                       const isSelected = selectedCaseId === sc.case_id;
+                      const isFilteredOut = !matchesFilter(sc);
 
                       const baseColor = isEmergency
-                        ? "bg-red-600 border-red-300"
+                        ? "bg-red-600/95 border-red-300"
                         : caseMeta
                           ? SPECIALTY_STYLES[caseMeta.specialty]
                           : "bg-slate-700 border-slate-500";
 
                       return (
                         <div key={sc.case_id}>
-                          {/* Turnover cleaning block */}
                           <div
                             style={{
                               left: `${leftPct + widthPct}%`,
                               width: `${turnoverWidthPct}%`,
                             }}
                             title={`Turnover / Sterilization (${room.turnover_time_min}m)`}
-                            className="turnover-stripes pointer-events-none absolute inset-y-2 rounded-r border border-l-0 border-slate-700/60"
+                            className={`turnover-stripes pointer-events-none absolute inset-y-2 rounded-r border border-l-0 border-white/15 ${
+                              isFilteredOut ? "opacity-20" : ""
+                            }`}
                           />
 
-                          {/* Surgery block */}
                           <div
                             draggable={!sc.is_locked}
                             onDragStart={(e) => handleDragStart(e, sc)}
-                            onClick={() => onSelectCase?.(sc)}
+                            onClick={() => onSelectCase(sc)}
                             style={{
                               left: `${leftPct}%`,
                               width: `${Math.max(widthPct, 2.2)}%`,
                             }}
-                            title={`${sc.case_id} | ${caseMeta?.procedure_name ?? "Emergency"} | ${surgeon?.name ?? sc.surgeon_id} | ${formatMinutes(sc.start_time_min)}–${formatMinutes(sc.end_time_min)} (${sc.duration_min}m)`}
-                            className={`absolute inset-y-1.5 flex flex-col justify-between overflow-hidden rounded-md border px-2 py-1 text-left text-white shadow transition ${baseColor} ${
-                              sc.is_locked ? "cursor-not-allowed opacity-85" : "cursor-grab active:cursor-grabbing"
+                            title={`${sc.case_id} | ${caseMeta?.procedure_name ?? "Emergency"} | ${surgeon?.name ?? sc.surgeon_id} | ${formatMinutes(sc.start_time_min)}–${formatMinutes(sc.end_time_min)}`}
+                            className={`absolute inset-y-1.5 flex flex-col justify-between overflow-hidden rounded-lg border px-2 py-1 text-left text-white shadow-sm transition ${baseColor} ${
+                              isFilteredOut ? "opacity-20" : "opacity-100"
+                            } ${
+                              sc.is_locked
+                                ? "cursor-not-allowed"
+                                : "cursor-grab active:cursor-grabbing"
                             } ${
                               isViolating
                                 ? "ring-2 ring-rose-400 ring-offset-1 ring-offset-slate-950"
@@ -371,14 +439,14 @@ export function GanttChart({
                               </span>
                               <div className="flex items-center gap-0.5">
                                 {caseMeta?.requires_icu && (
-                                  <span className="rounded bg-slate-950/50 px-1 font-semibold text-cyan-200">
+                                  <span className="rounded bg-slate-950/55 px-1 font-semibold text-cyan-200">
                                     ICU
                                   </span>
                                 )}
                                 {caseMeta?.required_equipment.map((eq) => (
                                   <span
                                     key={eq}
-                                    className="flex items-center gap-0.5 rounded bg-slate-950/50 px-1 text-amber-200"
+                                    className="flex items-center gap-0.5 rounded bg-slate-950/55 px-1 text-amber-200"
                                   >
                                     <Wrench className="h-2 w-2" />
                                     {EQUIPMENT_SHORT[eq]}
@@ -397,6 +465,6 @@ export function GanttChart({
           </div>
         </div>
       </div>
-    </div>
+    </Glass>
   );
 }
