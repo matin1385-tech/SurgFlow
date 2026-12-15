@@ -600,8 +600,8 @@ export default function App() {
       </div>
 
       <div className="relative z-10 min-h-screen">
-        <SidebarProvider defaultOpen>
-          {/* Glisse Liquid Glass Navigation Sidebar */}
+        <SidebarProvider defaultOpen={false}>
+          {/* Glisse Liquid Glass Icon-Only Navigation Rail (hover icons for labels) */}
           <Sidebar
             collapsible="icon"
             value={activePage}
@@ -610,31 +610,36 @@ export default function App() {
             }}
           >
             <SidebarHeader>
-              <div className="flex items-center gap-2.5 px-2 py-1.5">
+              <div
+                className="flex items-center justify-center py-1.5"
+                title="SurgFlow OR Optimization"
+              >
                 <HeartPulse className="h-5 w-5 shrink-0 text-sky-400" />
-                <div className="min-w-0">
-                  <div className="truncate text-sm font-bold">SurgFlow</div>
-                  <div className="truncate font-mono text-[10px] text-slate-400">
-                    OR Optimization v0.6
-                  </div>
-                </div>
               </div>
             </SidebarHeader>
 
             <SidebarContent>
               <SidebarGroup>
-                <SidebarGroupLabel>1. Hospital Data</SidebarGroupLabel>
+                <SidebarGroupLabel>Data</SidebarGroupLabel>
                 <SidebarGroupContent>
                   <SidebarMenu>
                     <SidebarMenuItem>
-                      <SidebarMenuButton value="SCENARIOS" tooltip="Scenarios & Import">
+                      <SidebarMenuButton
+                        value="SCENARIOS"
+                        tooltip="Scenarios & Import"
+                        title="Scenarios & Import"
+                      >
                         <FolderKanban />
                         <span>Scenarios &amp; Import</span>
                         <SidebarMenuBadge>{savedScenarios.length}</SidebarMenuBadge>
                       </SidebarMenuButton>
                     </SidebarMenuItem>
                     <SidebarMenuItem>
-                      <SidebarMenuButton value="SETUP" tooltip="Hospital Resources">
+                      <SidebarMenuButton
+                        value="SETUP"
+                        tooltip="Hospital Setup (ORs & Staff)"
+                        title="Hospital Setup (ORs & Staff)"
+                      >
                         <Building2 />
                         <span>Hospital Setup</span>
                         {scenario && (
@@ -645,7 +650,11 @@ export default function App() {
                       </SidebarMenuButton>
                     </SidebarMenuItem>
                     <SidebarMenuItem>
-                      <SidebarMenuButton value="BACKLOG" tooltip="Surgical Backlog">
+                      <SidebarMenuButton
+                        value="BACKLOG"
+                        tooltip="Surgical Backlog & Cases"
+                        title="Surgical Backlog & Cases"
+                      >
                         <ClipboardList />
                         <span>Surgical Backlog</span>
                         {scenario && (
@@ -658,11 +667,15 @@ export default function App() {
               </SidebarGroup>
 
               <SidebarGroup>
-                <SidebarGroupLabel>2. Optimize &amp; Analyze</SidebarGroupLabel>
+                <SidebarGroupLabel>Engine</SidebarGroupLabel>
                 <SidebarGroupContent>
                   <SidebarMenu>
                     <SidebarMenuItem>
-                      <SidebarMenuButton value="SCHEDULE" tooltip="OR Schedule Gantt">
+                      <SidebarMenuButton
+                        value="SCHEDULE"
+                        tooltip="OR Schedule (Gantt & Disruptions)"
+                        title="OR Schedule (Gantt & Disruptions)"
+                      >
                         <CalendarRange />
                         <span>OR Schedule (Gantt)</span>
                         {scheduledCases.length > 0 && (
@@ -671,7 +684,11 @@ export default function App() {
                       </SidebarMenuButton>
                     </SidebarMenuItem>
                     <SidebarMenuItem>
-                      <SidebarMenuButton value="ANALYTICS" tooltip="Risk & Analytics">
+                      <SidebarMenuButton
+                        value="ANALYTICS"
+                        tooltip="Monte Carlo Risk & Analytics"
+                        title="Monte Carlo Risk & Analytics"
+                      >
                         <BarChart3 />
                         <span>Risk &amp; Analytics</span>
                       </SidebarMenuButton>
@@ -682,15 +699,23 @@ export default function App() {
             </SidebarContent>
 
             <SidebarFooter>
-              <div className="px-2 py-1 text-[11px] text-slate-400">
-                {scenario ? (
-                  <div className="truncate font-mono">
-                    {scenario.scenario_id || "Unsaved Draft"}
-                    {hasUnsavedChanges ? " *" : ""}
-                  </div>
-                ) : (
-                  <span>No active plan</span>
-                )}
+              <div
+                className="flex items-center justify-center py-1.5"
+                title={
+                  scenario
+                    ? `${scenario.scenario_id || "Unsaved Draft"}${hasUnsavedChanges ? " (unsaved)" : ""}`
+                    : "No active hospital plan"
+                }
+              >
+                <span
+                  className={`h-2.5 w-2.5 rounded-full ${
+                    !scenario
+                      ? "bg-slate-600"
+                      : hasUnsavedChanges
+                        ? "bg-amber-400"
+                        : "bg-emerald-400"
+                  }`}
+                />
               </div>
             </SidebarFooter>
           </Sidebar>
