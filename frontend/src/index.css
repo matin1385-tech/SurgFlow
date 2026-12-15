@@ -32,45 +32,45 @@ html[data-theme="light"] body {
 .aurora-orb {
   position: absolute;
   border-radius: 9999px;
-  filter: blur(72px);
-  opacity: 0.45;
+  opacity: 0.42;
   will-change: transform;
+  contain: strict;
 }
 
 .aurora-orb-1 {
-  width: 48vw;
-  height: 48vw;
-  top: -14vw;
-  left: -10vw;
-  background: radial-gradient(circle, rgba(14, 165, 233, 0.72), transparent 68%);
-  animation: aurora-drift-1 18s ease-in-out infinite alternate;
+  width: 52vw;
+  height: 52vw;
+  top: -16vw;
+  left: -12vw;
+  background: radial-gradient(circle, rgba(14, 165, 233, 0.55) 0%, rgba(14, 165, 233, 0.14) 42%, transparent 70%);
+  animation: aurora-drift-1 26s ease-in-out infinite alternate;
 }
 
 .aurora-orb-2 {
-  width: 44vw;
-  height: 44vw;
-  top: -8vw;
+  width: 48vw;
+  height: 48vw;
+  top: -10vw;
   right: -12vw;
-  background: radial-gradient(circle, rgba(139, 92, 246, 0.68), transparent 68%);
-  animation: aurora-drift-2 22s ease-in-out infinite alternate;
+  background: radial-gradient(circle, rgba(139, 92, 246, 0.52) 0%, rgba(139, 92, 246, 0.12) 42%, transparent 70%);
+  animation: aurora-drift-2 30s ease-in-out infinite alternate;
 }
 
 .aurora-orb-3 {
-  width: 42vw;
-  height: 42vw;
-  bottom: -16vw;
-  left: 25vw;
-  background: radial-gradient(circle, rgba(16, 185, 129, 0.56), transparent 68%);
-  animation: aurora-drift-3 20s ease-in-out infinite alternate;
+  width: 46vw;
+  height: 46vw;
+  bottom: -18vw;
+  left: 24vw;
+  background: radial-gradient(circle, rgba(16, 185, 129, 0.44) 0%, rgba(16, 185, 129, 0.1) 42%, transparent 70%);
+  animation: aurora-drift-3 28s ease-in-out infinite alternate;
 }
 
 .aurora-orb-4 {
-  width: 34vw;
-  height: 34vw;
-  bottom: 4vw;
-  right: 8vw;
-  background: radial-gradient(circle, rgba(244, 63, 94, 0.44), transparent 68%);
-  animation: aurora-drift-4 24s ease-in-out infinite alternate;
+  width: 38vw;
+  height: 38vw;
+  bottom: 2vw;
+  right: 6vw;
+  background: radial-gradient(circle, rgba(244, 63, 94, 0.36) 0%, rgba(244, 63, 94, 0.08) 42%, transparent 70%);
+  animation: aurora-drift-4 32s ease-in-out infinite alternate;
 }
 
 @keyframes aurora-drift-1 {

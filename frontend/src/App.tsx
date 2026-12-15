@@ -591,8 +591,8 @@ export default function App() {
 
   return (
     <div className="relative min-h-screen">
-      {/* Animated Liquid Glass Refraction Backdrop */}
-      <div className="surgflow-backdrop" data-glisse-backdrop="">
+      {/* Lightweight Animated Liquid Aurora Backdrop */}
+      <div className="surgflow-backdrop">
         <div className="aurora-orb aurora-orb-1" />
         <div className="aurora-orb aurora-orb-2" />
         <div className="aurora-orb aurora-orb-3" />
