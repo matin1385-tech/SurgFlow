@@ -1,13 +1,47 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Menu, SegmentedControl, Toolbar, ToolbarTitle } from "glisse";
-import { Download, Moon, SlidersHorizontal, Sun, Wrench } from "lucide-react";
+import {
+  Menu,
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarInset,
+  SidebarMenu,
+  SidebarMenuBadge,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  SidebarTrigger,
+  Toolbar,
+  ToolbarTitle,
+} from "glisse";
+import {
+  BarChart3,
+  Building2,
+  CalendarRange,
+  ClipboardList,
+  Download,
+  FolderKanban,
+  HeartPulse,
+  Moon,
+  Save,
+  SlidersHorizontal,
+  Sun,
+  Wrench,
+} from "lucide-react";
 import {
   enqueueEmergencyDisruption,
   enqueueOptimize,
   enqueueOverrunDisruption,
   enqueueSimulation,
   fetchJobDetail,
+  fetchScenario,
   generateScenario,
+  listScenarios,
+  saveCustomScenario,
   validateScheduleApi,
   watchJobStatus,
 } from "./api/client";
@@ -15,11 +49,14 @@ import { CaseInspectorSheet } from "./components/CaseInspectorSheet";
 import { DisruptionPanel } from "./components/DisruptionPanel";
 import { GanttChart } from "./components/GanttChart";
 import { KpiBar } from "./components/KpiBar";
-import { ResourceAnalyticsPanel } from "./components/ResourceAnalyticsPanel";
-import { RiskAnalyticsPanel } from "./components/RiskAnalyticsPanel";
 import { ScenarioBuilderModal } from "./components/ScenarioBuilderModal";
 import { SolverTuningModal } from "./components/SolverTuningModal";
+import { AnalyticsPage } from "./pages/AnalyticsPage";
+import { HospitalSetupPage } from "./pages/HospitalSetupPage";
+import { ScenariosPage } from "./pages/ScenariosPage";
+import { SurgicalBacklogPage } from "./pages/SurgicalBacklogPage";
 import {
+  createStarterCustomScenario,
   formatMinutes,
   HOSPITAL_PRESETS,
   type ConstraintViolation,
@@ -27,6 +64,7 @@ import {
   type MonteCarloConfig,
   type OptimizationResult,
   type RescheduleResult,
+  type SavedScenarioSummary,
   type Scenario,
   type ScenarioGenerationConfig,
   type ScheduledCase,
@@ -36,6 +74,8 @@ import {
   type Specialty,
   type TrackedJob,
 } from "./types";
+
+type PageKey = "SCENARIOS" | "SETUP" | "BACKLOG" | "SCHEDULE" | "ANALYTICS";
 
 const DEFAULT_SOLVER_CONFIG: SolverTuningConfig = {
   time_limit_seconds: 15,
@@ -49,9 +89,35 @@ const DEFAULT_SOLVER_CONFIG: SolverTuningConfig = {
   },
 };
 
+const PAGE_TITLES: Record<PageKey, { title: string; subtitle: string }> = {
+  SCENARIOS: {
+    title: "Hospital Scenarios & Data Intake",
+    subtitle: "Create a custom hospital, import JSON, or open a saved plan",
+  },
+  SETUP: {
+    title: "Hospital Resources Setup",
+    subtitle: "Configure Operating Rooms, Surgeons, Anesthesiologists, Equipment & ICU",
+  },
+  BACKLOG: {
+    title: "Surgical Case Backlog",
+    subtitle: "Add patient surgeries manually or bulk-import CSV before CP-SAT optimization",
+  },
+  SCHEDULE: {
+    title: "Operating Room Schedule & Live Disruptions",
+    subtitle: "Interactive drag-and-drop Gantt timeline, emergency injection & overrun recovery",
+  },
+  ANALYTICS: {
+    title: "Monte Carlo Risk & Resource Analytics",
+    subtitle: "Log-normal stochastic stress-testing, staff workload & waitlist triage",
+  },
+};
+
 export default function App() {
   const [theme, setTheme] = useState<"dark" | "light">("dark");
-  const [activeTab, setActiveTab] = useState<string>("GANTT");
+  const [activePage, setActivePage] = useState<PageKey>("SCENARIOS");
+
+  const [savedScenarios, setSavedScenarios] = useState<SavedScenarioSummary[]>([]);
+  const [loadingList, setLoadingList] = useState(false);
 
   const [scenarioConfig, setScenarioConfig] = useState<ScenarioGenerationConfig>(
     HOSPITAL_PRESETS.REGIONAL
@@ -67,6 +133,9 @@ export default function App() {
   const [inspectorOpen, setInspectorOpen] = useState(false);
 
   const [scenario, setScenario] = useState<Scenario | null>(null);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [savingScenario, setSavingScenario] = useState(false);
+
   const [baselineCases, setBaselineCases] = useState<ScheduledCase[]>([]);
   const [scheduledCases, setScheduledCases] = useState<ScheduledCase[]>([]);
   const [kpis, setKpis] = useState<ScheduleKPIs | null>(null);
@@ -90,10 +159,23 @@ export default function App() {
   }, [theme]);
 
   useEffect(() => {
+    void refreshSavedScenarios();
     return () => {
       for (const stop of activeWatchersRef.current) stop();
     };
   }, []);
+
+  const refreshSavedScenarios = async () => {
+    setLoadingList(true);
+    try {
+      const res = await listScenarios();
+      setSavedScenarios(res.scenarios);
+    } catch {
+      // Ignore initial load error if backend is warming up
+    } finally {
+      setLoadingList(false);
+    }
+  };
 
   const movedCaseIds = useMemo(
     () => new Set(lastReschedule?.moved_case_ids ?? []),
@@ -103,6 +185,18 @@ export default function App() {
     () => new Set(lastReschedule?.added_case_ids ?? []),
     [lastReschedule]
   );
+
+  const resetScheduleState = () => {
+    setScheduledCases([]);
+    setBaselineCases([]);
+    setKpis(null);
+    setLastScheduleJobId(null);
+    setLastReschedule(null);
+    setSimulation(null);
+    setViolations([]);
+    setHasManualEdits(false);
+    setSelectedCase(null);
+  };
 
   const trackAndWatchJob = (
     jobId: string,
@@ -150,21 +244,62 @@ export default function App() {
     activeWatchersRef.current.push(stop);
   };
 
-  const handleGenerateScenario = async (cfg: ScenarioGenerationConfig = scenarioConfig) => {
+  const persistCurrentScenario = async (target: Scenario): Promise<Scenario> => {
+    setSavingScenario(true);
+    try {
+      const saved = await saveCustomScenario(target);
+      setScenario(saved.scenario);
+      setHasUnsavedChanges(false);
+      void refreshSavedScenarios();
+      return saved.scenario;
+    } finally {
+      setSavingScenario(false);
+    }
+  };
+
+  const handleStartCustom = (name: string) => {
+    setErrorBanner(null);
+    const starter = createStarterCustomScenario(name);
+    setScenario(starter);
+    setHasUnsavedChanges(true);
+    resetScheduleState();
+    setActivePage("SETUP");
+  };
+
+  const handleImportJson = (imported: Scenario) => {
+    setErrorBanner(null);
+    setScenario({ ...imported, scenario_id: "" });
+    setHasUnsavedChanges(true);
+    resetScheduleState();
+    setActivePage("SETUP");
+  };
+
+  const handleLoadSaved = async (scenarioId: string) => {
+    setErrorBanner(null);
+    setBusyAction(true);
+    try {
+      const res = await fetchScenario(scenarioId);
+      setScenario(res.scenario);
+      setHasUnsavedChanges(false);
+      resetScheduleState();
+      setActivePage("SETUP");
+    } catch (err) {
+      setErrorBanner(err instanceof Error ? err.message : "Failed to load scenario");
+    } finally {
+      setBusyAction(false);
+    }
+  };
+
+  const handleGenerateTemplate = async (cfg: ScenarioGenerationConfig = scenarioConfig) => {
     setErrorBanner(null);
     setBusyAction(true);
     try {
       const res = await generateScenario(cfg);
       setScenario(res.scenario);
-      setScheduledCases([]);
-      setBaselineCases([]);
-      setKpis(null);
-      setLastScheduleJobId(null);
-      setLastReschedule(null);
-      setSimulation(null);
-      setViolations([]);
-      setHasManualEdits(false);
-      setSelectedCase(null);
+      setHasUnsavedChanges(false);
+      resetScheduleState();
+      void refreshSavedScenarios();
+      setActivePage("BACKLOG");
     } catch (err) {
       setErrorBanner(
         err instanceof Error ? err.message : "Failed to generate scenario"
@@ -174,19 +309,41 @@ export default function App() {
     }
   };
 
+  const handleUpdateScenario = (next: Scenario) => {
+    setScenario(next);
+    setHasUnsavedChanges(true);
+  };
+
+  const handleSaveScenario = async () => {
+    if (!scenario) return;
+    setErrorBanner(null);
+    try {
+      await persistCurrentScenario(scenario);
+    } catch (err) {
+      setErrorBanner(err instanceof Error ? err.message : "Failed to save scenario");
+    }
+  };
+
   const handleRunOptimize = async (cfg: SolverTuningConfig = solverConfig) => {
     if (!scenario) return;
     setErrorBanner(null);
     setBusyAction(true);
     try {
-      const res = await enqueueOptimize(scenario.scenario_id, cfg);
+      // Automatically persist any custom user edits before dispatching to RabbitMQ worker
+      const synced =
+        hasUnsavedChanges || !scenario.scenario_id
+          ? await persistCurrentScenario(scenario)
+          : scenario;
+
+      const res = await enqueueOptimize(synced.scenario_id, cfg);
+      setActivePage("SCHEDULE");
       const qLabel = cfg.duration_quantile
         ? `P${Math.round(cfg.duration_quantile * 100)}`
         : "Nominal";
       trackAndWatchJob(
         res.job_id,
         "OPTIMIZE",
-        scenario.scenario_id,
+        synced.scenario_id,
         `CP-SAT (${qLabel}, ${cfg.time_limit_seconds}s)`,
         (artifact) => {
           const opt = artifact.result as OptimizationResult;
@@ -237,9 +394,7 @@ export default function App() {
         }
       );
     } catch (err) {
-      setErrorBanner(
-        err instanceof Error ? err.message : "Failed to inject emergency"
-      );
+      setErrorBanner(err instanceof Error ? err.message : "Failed to inject emergency");
     } finally {
       setBusyAction(false);
     }
@@ -279,9 +434,7 @@ export default function App() {
         }
       );
     } catch (err) {
-      setErrorBanner(
-        err instanceof Error ? err.message : "Failed to simulate overrun"
-      );
+      setErrorBanner(err instanceof Error ? err.message : "Failed to simulate overrun");
     } finally {
       setBusyAction(false);
     }
@@ -390,7 +543,7 @@ export default function App() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `surgflow-${scenario?.scenario_id ?? "schedule"}.csv`;
+    link.download = `surgflow-${scenario?.scenario_id || "custom"}.csv`;
     link.click();
     URL.revokeObjectURL(url);
   };
@@ -404,165 +557,294 @@ export default function App() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `surgflow-${scenario.scenario_id}.json`;
+    link.download = `surgflow-${scenario.scenario_id || "custom"}.json`;
     link.click();
     URL.revokeObjectURL(url);
   };
 
+  const pageMeta = PAGE_TITLES[activePage];
+
   return (
     <div className="relative min-h-screen">
-      {/* Marked Liquid Glass Backdrop */}
+      {/* Liquid Glass Refraction Backdrop */}
       <div className="surgflow-backdrop" data-glisse-backdrop="" />
 
-      <div className="relative z-10 mx-auto max-w-[1640px] space-y-5 px-4 py-4 sm:px-6">
-        {/* Top Glisse Liquid Glass Toolbar */}
-        <Toolbar
-          aria-label="SurgFlow Command Toolbar"
-          items={[
-            <ToolbarTitle
-              key="title"
-              title="SurgFlow OR Command"
-              subtitle={
-                scenario
-                  ? `${scenario.scenario_id} · ${scenario.resources.operating_rooms.length} ORs · ${scenario.cases.length} Cases`
-                  : "CP-SAT Solver · Dynamic Rescheduling · Monte Carlo Risk"
-              }
-            />,
-            "spacer",
-            <SegmentedControl
-              key="views"
-              aria-label="Workspace View"
-              size="md"
-              value={activeTab}
-              onValueChange={setActiveTab}
-              items={[
-                { value: "GANTT", label: "Gantt Timeline" },
-                { value: "RISK", label: "Monte Carlo Risk" },
-                { value: "RESOURCES", label: "Resources & Waitlist" },
-              ]}
-            />,
-            [
-              {
-                label: "Scenario Builder",
-                icon: <SlidersHorizontal />,
-                onSelect: () => setScenarioModalOpen(true),
-              },
-              {
-                label: "Solver Weights",
-                icon: <Wrench />,
-                onSelect: () => setSolverModalOpen(true),
-              },
-              {
-                label: theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode",
-                icon: theme === "dark" ? <Sun /> : <Moon />,
-                onSelect: () => setTheme((t) => (t === "dark" ? "light" : "dark")),
-              },
-            ],
-            <Menu
-              key="more"
-              aria-label="Export and Actions"
-              items={[
-                {
-                  label: "Quick Generate (10 ORs · 140 Cases)",
-                  onSelect: () => void handleGenerateScenario(HOSPITAL_PRESETS.REGIONAL),
-                },
-                {
-                  label: "Quick Generate (18 ORs · 300 Cases)",
-                  onSelect: () => void handleGenerateScenario(HOSPITAL_PRESETS.MEGA),
-                },
-                "separator",
-                {
-                  label: "Export Schedule (CSV)",
-                  icon: <Download />,
-                  disabled: scheduledCases.length === 0,
-                  onSelect: exportScheduleCsv,
-                },
-                {
-                  label: "Export Full Snapshot (JSON)",
-                  icon: <Download />,
-                  disabled: !scenario,
-                  onSelect: exportScheduleJson,
-                },
-              ]}
-            />,
-          ]}
-        />
+      <div className="relative z-10 min-h-screen">
+        <SidebarProvider defaultOpen>
+          {/* Glisse Liquid Glass Navigation Sidebar */}
+          <Sidebar
+            collapsible="icon"
+            value={activePage}
+            onValueChange={(v) => {
+              if (v) setActivePage(v as PageKey);
+            }}
+          >
+            <SidebarHeader>
+              <div className="flex items-center gap-2.5 px-2 py-1.5">
+                <HeartPulse className="h-5 w-5 shrink-0 text-sky-400" />
+                <div className="min-w-0">
+                  <div className="truncate text-sm font-bold">SurgFlow</div>
+                  <div className="truncate font-mono text-[10px] text-slate-400">
+                    OR Optimization v0.6
+                  </div>
+                </div>
+              </div>
+            </SidebarHeader>
 
-        {errorBanner && (
-          <div className="flex items-center justify-between rounded-2xl border border-rose-500/40 bg-rose-950/70 px-4 py-2.5 text-xs text-rose-200">
-            <span>{errorBanner}</span>
-            <button
-              type="button"
-              onClick={() => setErrorBanner(null)}
-              className="font-semibold text-rose-300 hover:text-white"
-            >
-              Dismiss
-            </button>
-          </div>
-        )}
+            <SidebarContent>
+              <SidebarGroup>
+                <SidebarGroupLabel>1. Hospital Data</SidebarGroupLabel>
+                <SidebarGroupContent>
+                  <SidebarMenu>
+                    <SidebarMenuItem>
+                      <SidebarMenuButton value="SCENARIOS" tooltip="Scenarios & Import">
+                        <FolderKanban />
+                        <span>Scenarios &amp; Import</span>
+                        <SidebarMenuBadge>{savedScenarios.length}</SidebarMenuBadge>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                    <SidebarMenuItem>
+                      <SidebarMenuButton value="SETUP" tooltip="Hospital Resources">
+                        <Building2 />
+                        <span>Hospital Setup</span>
+                        {scenario && (
+                          <SidebarMenuBadge>
+                            {scenario.resources.operating_rooms.length} OR
+                          </SidebarMenuBadge>
+                        )}
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                    <SidebarMenuItem>
+                      <SidebarMenuButton value="BACKLOG" tooltip="Surgical Backlog">
+                        <ClipboardList />
+                        <span>Surgical Backlog</span>
+                        {scenario && (
+                          <SidebarMenuBadge>{scenario.cases.length}</SidebarMenuBadge>
+                        )}
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  </SidebarMenu>
+                </SidebarGroupContent>
+              </SidebarGroup>
 
-        {/* Top KPI Bar */}
-        <KpiBar
-          kpis={kpis}
-          icuCapacity={scenario?.resources.icu_bed_capacity ?? null}
-          simulation={simulation}
-        />
+              <SidebarGroup>
+                <SidebarGroupLabel>2. Optimize &amp; Analyze</SidebarGroupLabel>
+                <SidebarGroupContent>
+                  <SidebarMenu>
+                    <SidebarMenuItem>
+                      <SidebarMenuButton value="SCHEDULE" tooltip="OR Schedule Gantt">
+                        <CalendarRange />
+                        <span>OR Schedule (Gantt)</span>
+                        {scheduledCases.length > 0 && (
+                          <SidebarMenuBadge>{scheduledCases.length}</SidebarMenuBadge>
+                        )}
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                    <SidebarMenuItem>
+                      <SidebarMenuButton value="ANALYTICS" tooltip="Risk & Analytics">
+                        <BarChart3 />
+                        <span>Risk &amp; Analytics</span>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  </SidebarMenu>
+                </SidebarGroupContent>
+              </SidebarGroup>
+            </SidebarContent>
 
-        {/* Main Workspace */}
-        <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
-          <div className="space-y-5 xl:col-span-9">
-            {activeTab === "GANTT" && (
-              <>
-                <GanttChart
+            <SidebarFooter>
+              <div className="px-2 py-1 text-[11px] text-slate-400">
+                {scenario ? (
+                  <div className="truncate font-mono">
+                    {scenario.scenario_id || "Unsaved Draft"}
+                    {hasUnsavedChanges ? " *" : ""}
+                  </div>
+                ) : (
+                  <span>No active plan</span>
+                )}
+              </div>
+            </SidebarFooter>
+          </Sidebar>
+
+          {/* Main Workspace Inset */}
+          <SidebarInset>
+            <div className="mx-auto max-w-[1520px] space-y-5 px-4 py-4 sm:px-6">
+              <Toolbar
+                aria-label="Workspace Toolbar"
+                items={[
+                  <SidebarTrigger key="trigger" />,
+                  <ToolbarTitle
+                    key="title"
+                    title={pageMeta.title}
+                    subtitle={
+                      scenario
+                        ? `${scenario.name} · ${scenario.resources.operating_rooms.length} ORs · ${scenario.cases.length} Cases`
+                        : pageMeta.subtitle
+                    }
+                  />,
+                  "spacer",
+                  [
+                    {
+                      label: hasUnsavedChanges ? "Save Custom Changes" : "Save Scenario",
+                      icon: <Save />,
+                      disabled: !scenario || savingScenario,
+                      onSelect: () => void handleSaveScenario(),
+                    },
+                    {
+                      label: "Template Generator",
+                      icon: <SlidersHorizontal />,
+                      onSelect: () => setScenarioModalOpen(true),
+                    },
+                    {
+                      label: "Solver Weights",
+                      icon: <Wrench />,
+                      onSelect: () => setSolverModalOpen(true),
+                    },
+                    {
+                      label: theme === "dark" ? "Light Mode" : "Dark Mode",
+                      icon: theme === "dark" ? <Sun /> : <Moon />,
+                      onSelect: () => setTheme((t) => (t === "dark" ? "light" : "dark")),
+                    },
+                  ],
+                  <Menu
+                    key="export"
+                    aria-label="Export Menu"
+                    items={[
+                      {
+                        label: "Export Schedule (CSV)",
+                        icon: <Download />,
+                        disabled: scheduledCases.length === 0,
+                        onSelect: exportScheduleCsv,
+                      },
+                      {
+                        label: "Export Full Scenario & Results (JSON)",
+                        icon: <Download />,
+                        disabled: !scenario,
+                        onSelect: exportScheduleJson,
+                      },
+                    ]}
+                  />,
+                ]}
+              />
+
+              {errorBanner && (
+                <div className="flex items-center justify-between rounded-2xl border border-rose-500/40 bg-rose-950/70 px-4 py-2.5 text-xs text-rose-200">
+                  <span>{errorBanner}</span>
+                  <button
+                    type="button"
+                    onClick={() => setErrorBanner(null)}
+                    className="font-semibold text-rose-300 hover:text-white"
+                  >
+                    Dismiss
+                  </button>
+                </div>
+              )}
+
+              {/* Page 1: Scenarios & Data Intake */}
+              {activePage === "SCENARIOS" && (
+                <ScenariosPage
+                  activeScenario={scenario}
+                  savedScenarios={savedScenarios}
+                  loadingList={loadingList}
+                  busyAction={busyAction}
+                  onRefreshList={() => void refreshSavedScenarios()}
+                  onStartCustom={handleStartCustom}
+                  onLoadSaved={(id) => void handleLoadSaved(id)}
+                  onImportJson={handleImportJson}
+                  onOpenTemplateBuilder={() => setScenarioModalOpen(true)}
+                  onGoToSetup={() => setActivePage("SETUP")}
+                />
+              )}
+
+              {/* Page 2: Hospital Resources Editor */}
+              {activePage === "SETUP" && (
+                <HospitalSetupPage
+                  scenario={scenario}
+                  hasUnsavedChanges={hasUnsavedChanges}
+                  saving={savingScenario}
+                  onUpdateScenario={handleUpdateScenario}
+                  onSaveScenario={() => void handleSaveScenario()}
+                  onGoToBacklog={() => setActivePage("BACKLOG")}
+                />
+              )}
+
+              {/* Page 3: Surgical Backlog & Case Entry */}
+              {activePage === "BACKLOG" && (
+                <SurgicalBacklogPage
+                  scenario={scenario}
+                  hasUnsavedChanges={hasUnsavedChanges}
+                  saving={savingScenario}
+                  busyAction={busyAction}
+                  onUpdateScenario={handleUpdateScenario}
+                  onSaveScenario={() => void handleSaveScenario()}
+                  onSaveAndOptimize={() => void handleRunOptimize()}
+                />
+              )}
+
+              {/* Page 4: OR Schedule (Gantt & Disruptions) */}
+              {activePage === "SCHEDULE" && (
+                <div className="space-y-5">
+                  <KpiBar
+                    kpis={kpis}
+                    icuCapacity={scenario?.resources.icu_bed_capacity ?? null}
+                    simulation={simulation}
+                  />
+                  <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+                    <div className="xl:col-span-9">
+                      <GanttChart
+                        scenario={scenario}
+                        scheduledCases={scheduledCases}
+                        violations={violations}
+                        movedCaseIds={movedCaseIds}
+                        addedCaseIds={addedCaseIds}
+                        hasManualEdits={hasManualEdits}
+                        isValidating={isValidating}
+                        onManualMove={handleManualMove}
+                        onRevertManualEdits={handleRevertManualEdits}
+                        onSelectCase={(sc) => {
+                          setSelectedCase(sc);
+                          setInspectorOpen(true);
+                        }}
+                        selectedCaseId={selectedCase?.case_id ?? null}
+                      />
+                    </div>
+                    <div className="xl:col-span-3">
+                      <DisruptionPanel
+                        hasScenario={scenario !== null}
+                        scheduledCases={scheduledCases}
+                        selectedCaseId={selectedCase?.case_id ?? null}
+                        solverConfig={solverConfig}
+                        monteCarloConfig={monteCarloConfig}
+                        onChangeMonteCarloConfig={setMonteCarloConfig}
+                        onOpenScenarioBuilder={() => setScenarioModalOpen(true)}
+                        onOpenSolverTuning={() => setSolverModalOpen(true)}
+                        onRunOptimize={() => void handleRunOptimize()}
+                        onInjectEmergency={(t, spec) => void handleInjectEmergency(t, spec)}
+                        onSimulateOverrun={(cid, mins) => void handleSimulateOverrun(cid, mins)}
+                        onRunMonteCarlo={() => void handleRunMonteCarlo()}
+                        jobs={jobs}
+                        lastReschedule={lastReschedule}
+                        busyAction={busyAction}
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Page 5: Monte Carlo Risk & Resource Analytics */}
+              {activePage === "ANALYTICS" && (
+                <AnalyticsPage
                   scenario={scenario}
                   scheduledCases={scheduledCases}
-                  violations={violations}
-                  movedCaseIds={movedCaseIds}
-                  addedCaseIds={addedCaseIds}
-                  hasManualEdits={hasManualEdits}
-                  isValidating={isValidating}
-                  onManualMove={handleManualMove}
-                  onRevertManualEdits={handleRevertManualEdits}
-                  onSelectCase={(sc) => {
-                    setSelectedCase(sc);
-                    setInspectorOpen(true);
-                  }}
-                  selectedCaseId={selectedCase?.case_id ?? null}
+                  simulation={simulation}
+                  monteCarloConfig={monteCarloConfig}
+                  onChangeMonteCarloConfig={setMonteCarloConfig}
+                  onRunMonteCarlo={() => void handleRunMonteCarlo()}
+                  busyAction={busyAction}
                 />
-                {simulation && <RiskAnalyticsPanel simulation={simulation} />}
-              </>
-            )}
-
-            {activeTab === "RISK" && <RiskAnalyticsPanel simulation={simulation} />}
-
-            {activeTab === "RESOURCES" && (
-              <ResourceAnalyticsPanel
-                scenario={scenario}
-                scheduledCases={scheduledCases}
-              />
-            )}
-          </div>
-
-          <div className="xl:col-span-3">
-            <DisruptionPanel
-              hasScenario={scenario !== null}
-              scheduledCases={scheduledCases}
-              selectedCaseId={selectedCase?.case_id ?? null}
-              solverConfig={solverConfig}
-              monteCarloConfig={monteCarloConfig}
-              onChangeMonteCarloConfig={setMonteCarloConfig}
-              onOpenScenarioBuilder={() => setScenarioModalOpen(true)}
-              onOpenSolverTuning={() => setSolverModalOpen(true)}
-              onRunOptimize={() => void handleRunOptimize()}
-              onInjectEmergency={(t, spec) => void handleInjectEmergency(t, spec)}
-              onSimulateOverrun={(cid, mins) => void handleSimulateOverrun(cid, mins)}
-              onRunMonteCarlo={() => void handleRunMonteCarlo()}
-              jobs={jobs}
-              lastReschedule={lastReschedule}
-              busyAction={busyAction}
-            />
-          </div>
-        </div>
+              )}
+            </div>
+          </SidebarInset>
+        </SidebarProvider>
       </div>
 
       {/* Glisse Modals & Case Inspector Sheet */}
@@ -571,7 +853,7 @@ export default function App() {
         onOpenChange={setScenarioModalOpen}
         config={scenarioConfig}
         onChangeConfig={setScenarioConfig}
-        onGenerate={(cfg) => void handleGenerateScenario(cfg)}
+        onGenerate={(cfg) => void handleGenerateTemplate(cfg)}
         loading={busyAction}
       />
 
