@@ -7,34 +7,144 @@
   --lg-on: #10b981;
   --lg-destructive: #f43f5e;
   --lg-corner-shape: squircle;
-  --lg-glass-dispersion: 0.75;
+  --lg-glass-dispersion: 0.85;
 }
 
-/* Vibrant multi-layered clinical aurora backdrop for Liquid Glass refraction */
+/* Animated multi-layered clinical aurora backdrop for Liquid Glass refraction */
 .surgflow-backdrop {
   position: fixed;
   inset: 0;
   z-index: 0;
+  overflow: hidden;
   pointer-events: none;
-  background:
-    radial-gradient(60% 50% at 12% 10%, rgba(14, 165, 233, 0.34) 0%, transparent 65%),
-    radial-gradient(55% 45% at 88% 15%, rgba(139, 92, 246, 0.32) 0%, transparent 65%),
-    radial-gradient(50% 55% at 50% 92%, rgba(16, 185, 129, 0.24) 0%, transparent 65%),
-    radial-gradient(40% 40% at 82% 75%, rgba(244, 63, 94, 0.20) 0%, transparent 60%),
-    linear-gradient(160deg, #020617 0%, #0b1120 48%, #0f172a 100%);
+  background: linear-gradient(155deg, #020617 0%, #091224 50%, #0f172a 100%);
 }
 
 html[data-theme="light"] .surgflow-backdrop {
-  background:
-    radial-gradient(60% 50% at 12% 10%, rgba(56, 189, 248, 0.35) 0%, transparent 65%),
-    radial-gradient(55% 45% at 88% 15%, rgba(167, 139, 250, 0.32) 0%, transparent 65%),
-    radial-gradient(50% 55% at 50% 92%, rgba(52, 211, 153, 0.25) 0%, transparent 65%),
-    linear-gradient(160deg, #e2e8f0 0%, #f1f5f9 50%, #dbeafe 100%);
+  background: linear-gradient(155deg, #e2e8f0 0%, #eff6ff 50%, #dbeafe 100%);
 }
 
 html[data-theme="light"] body {
   background-color: #e2e8f0;
   color: #0f172a;
+}
+
+.aurora-orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(72px);
+  opacity: 0.45;
+  will-change: transform;
+}
+
+.aurora-orb-1 {
+  width: 48vw;
+  height: 48vw;
+  top: -14vw;
+  left: -10vw;
+  background: radial-gradient(circle, rgba(14, 165, 233, 0.72), transparent 68%);
+  animation: aurora-drift-1 18s ease-in-out infinite alternate;
+}
+
+.aurora-orb-2 {
+  width: 44vw;
+  height: 44vw;
+  top: -8vw;
+  right: -12vw;
+  background: radial-gradient(circle, rgba(139, 92, 246, 0.68), transparent 68%);
+  animation: aurora-drift-2 22s ease-in-out infinite alternate;
+}
+
+.aurora-orb-3 {
+  width: 42vw;
+  height: 42vw;
+  bottom: -16vw;
+  left: 25vw;
+  background: radial-gradient(circle, rgba(16, 185, 129, 0.56), transparent 68%);
+  animation: aurora-drift-3 20s ease-in-out infinite alternate;
+}
+
+.aurora-orb-4 {
+  width: 34vw;
+  height: 34vw;
+  bottom: 4vw;
+  right: 8vw;
+  background: radial-gradient(circle, rgba(244, 63, 94, 0.44), transparent 68%);
+  animation: aurora-drift-4 24s ease-in-out infinite alternate;
+}
+
+@keyframes aurora-drift-1 {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(10vw, 8vh, 0) scale(1.16); }
+}
+
+@keyframes aurora-drift-2 {
+  0% { transform: translate3d(0, 0, 0) scale(1.05); }
+  100% { transform: translate3d(-11vw, 10vh, 0) scale(0.94); }
+}
+
+@keyframes aurora-drift-3 {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(8vw, -9vh, 0) scale(1.18); }
+}
+
+@keyframes aurora-drift-4 {
+  0% { transform: translate3d(0, 0, 0) scale(0.95); }
+  100% { transform: translate3d(-8vw, -7vh, 0) scale(1.12); }
+}
+
+/* Smooth page, card, and help-popover entrance animations */
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes guide-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes block-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-page-in {
+  animation: page-enter 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-guide-in {
+  animation: guide-reveal 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-block-pop {
+  animation: block-pop 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hover-lift {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+}
+
+.hover-lift:hover {
+  transform: translateY(-2px);
 }
 
 .turnover-stripes {
