@@ -157,16 +157,22 @@ html[data-theme="light"] body {
   );
 }
 
-/* Strip background, blur, border, and shadow from the left icon-only sidebar rail */
-.lg-sidebar-panel {
-  --lg-glass: transparent !important;
-  --lg-sidebar-glass: transparent !important;
-  background-color: transparent !important;
-  background-image: none !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  box-shadow: none !important;
-  border: none !important;
+/* Floating Glisse Liquid Glass capsule for the left navigation rail */
+.lg-sidebar-panel.lg-glass {
+  --lg-sidebar-glass: rgba(255, 255, 255, 0.07);
+  --lg-glass: var(--lg-sidebar-glass);
+  height: auto !important;
+  max-height: calc(100vh - 32px);
+  margin: 16px 0 16px 12px;
+  border-radius: 28px !important;
+  padding-block: 6px;
+  backdrop-filter: blur(18px) saturate(1.7);
+  -webkit-backdrop-filter: blur(18px) saturate(1.7);
+}
+
+html[data-theme="light"] .lg-sidebar-panel.lg-glass {
+  --lg-sidebar-glass: rgba(255, 255, 255, 0.52);
+  --lg-glass: var(--lg-sidebar-glass);
 }
 
 /* Prevent SegmentedControl labels from wrapping and overflowing pill height */
