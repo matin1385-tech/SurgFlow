@@ -35,16 +35,22 @@ export function AnalyticsPage({
     <div className="space-y-5">
       <Glass variant="regular" style={{ borderRadius: 24, padding: 18 }}>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <SegmentedControl
-            aria-label="Analytics View"
-            size="md"
-            value={subTab}
-            onValueChange={setSubTab}
-            items={[
-              { value: "MONTE_CARLO", label: "Monte Carlo Risk" },
-              { value: "RESOURCES", label: "Resources & Waitlist" },
-            ]}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant={subTab === "MONTE_CARLO" ? "filled" : "glass"}
+              size="md"
+              onClick={() => setSubTab("MONTE_CARLO")}
+            >
+              Monte Carlo Risk
+            </Button>
+            <Button
+              variant={subTab === "RESOURCES" ? "filled" : "glass"}
+              size="md"
+              onClick={() => setSubTab("RESOURCES")}
+            >
+              Resources &amp; Waitlist
+            </Button>
+          </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
             <SegmentedControl

@@ -4,7 +4,6 @@ import {
   Checkbox,
   Glass,
   Input,
-  SegmentedControl,
   Select,
   Stepper,
 } from "glisse";
@@ -211,19 +210,22 @@ export function HospitalSetupPage({
           </div>
         </div>
 
-        <div className="mt-4">
-          <SegmentedControl
-            aria-label="Hospital Resource Category"
-            size="md"
-            value={section}
-            onValueChange={setSection}
-            items={[
-              { value: "ORS", label: `ORs (${scenario.resources.operating_rooms.length})` },
-              { value: "SURGEONS", label: `Surgeons (${scenario.resources.surgeons.length})` },
-              { value: "ANESTH", label: `Anesth (${scenario.resources.anesthesiologists.length})` },
-              { value: "EQUIP", label: "Equip & ICU" },
-            ]}
-          />
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          {[
+            { value: "ORS", label: `Operating Rooms (${scenario.resources.operating_rooms.length})` },
+            { value: "SURGEONS", label: `Surgeons (${scenario.resources.surgeons.length})` },
+            { value: "ANESTH", label: `Anesthesiologists (${scenario.resources.anesthesiologists.length})` },
+            { value: "EQUIP", label: "Equipment & ICU" },
+          ].map((tab) => (
+            <Button
+              key={tab.value}
+              variant={section === tab.value ? "filled" : "glass"}
+              size="md"
+              onClick={() => setSection(tab.value)}
+            >
+              {tab.label}
+            </Button>
+          ))}
         </div>
       </Glass>
 
