@@ -218,10 +218,10 @@ export function HospitalSetupPage({
             value={section}
             onValueChange={setSection}
             items={[
-              { value: "ORS", label: `Operating Rooms (${scenario.resources.operating_rooms.length})` },
+              { value: "ORS", label: `ORs (${scenario.resources.operating_rooms.length})` },
               { value: "SURGEONS", label: `Surgeons (${scenario.resources.surgeons.length})` },
-              { value: "ANESTH", label: `Anesthesiologists (${scenario.resources.anesthesiologists.length})` },
-              { value: "EQUIP", label: "Equipment & ICU" },
+              { value: "ANESTH", label: `Anesth (${scenario.resources.anesthesiologists.length})` },
+              { value: "EQUIP", label: "Equip & ICU" },
             ]}
           />
         </div>

@@ -41,8 +41,8 @@ export function AnalyticsPage({
             value={subTab}
             onValueChange={setSubTab}
             items={[
-              { value: "MONTE_CARLO", label: "Monte Carlo Risk Engine" },
-              { value: "RESOURCES", label: "Resource Utilization & Waitlist" },
+              { value: "MONTE_CARLO", label: "Monte Carlo Risk" },
+              { value: "RESOURCES", label: "Resources & Waitlist" },
             ]}
           />
 

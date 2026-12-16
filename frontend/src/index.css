@@ -168,3 +168,9 @@ html[data-theme="light"] body {
   box-shadow: none !important;
   border: none !important;
 }
+
+/* Prevent SegmentedControl labels from wrapping and overflowing pill height */
+.lg-segmented button,
+.lg-segmented [role="radio"] {
+  white-space: nowrap;
+}
