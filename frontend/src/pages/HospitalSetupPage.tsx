@@ -8,7 +8,7 @@ import {
   Select,
   Stepper,
 } from "glisse";
-import { ArrowRight, Plus, Save, Trash2 } from "lucide-react";
+import { ArrowRight, Plus, Trash2 } from "lucide-react";
 import {
   formatMinutes,
   type Anesthesiologist,
@@ -200,14 +200,6 @@ export function HospitalSetupPage({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <Button
-              size="md"
-              icon={<Save />}
-              loading={saving}
-              onClick={onSaveScenario}
-            >
-              {hasUnsavedChanges ? "Save Changes*" : "Saved"}
-            </Button>
             <Button
               variant="filled"
               size="md"

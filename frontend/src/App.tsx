@@ -729,11 +729,11 @@ export default function App() {
                   <SidebarTrigger key="trigger" />,
                   <ToolbarTitle
                     key="title"
-                    title={pageMeta.title}
+                    title="SurgFlow"
                     subtitle={
                       scenario
                         ? `${scenario.name} · ${scenario.resources.operating_rooms.length} ORs · ${scenario.cases.length} Cases`
-                        : pageMeta.subtitle
+                        : "OR Optimization & Risk Engine"
                     }
                   />,
                   "spacer",
@@ -888,9 +888,6 @@ export default function App() {
                           selectedCaseId={selectedCase?.case_id ?? null}
                           solverConfig={solverConfig}
                           monteCarloConfig={monteCarloConfig}
-                          onChangeMonteCarloConfig={setMonteCarloConfig}
-                          onOpenScenarioBuilder={() => setScenarioModalOpen(true)}
-                          onOpenSolverTuning={() => setSolverModalOpen(true)}
                           onRunOptimize={() => void handleRunOptimize()}
                           onInjectEmergency={(t, spec) => void handleInjectEmergency(t, spec)}
                           onSimulateOverrun={(cid, mins) => void handleSimulateOverrun(cid, mins)}

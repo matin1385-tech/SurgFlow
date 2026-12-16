@@ -1,12 +1,11 @@
 import { useState } from "react";
-import { Button, Glass, SegmentedControl, Select, Spinner } from "glisse";
+import { Button, Glass, Select, Spinner } from "glisse";
 import {
   Activity,
   Cpu,
   Flame,
   Play,
   Siren,
-  SlidersHorizontal,
   Timer,
 } from "lucide-react";
 import {
@@ -26,9 +25,6 @@ interface DisruptionPanelProps {
   selectedCaseId: string | null;
   solverConfig: SolverTuningConfig;
   monteCarloConfig: MonteCarloConfig;
-  onChangeMonteCarloConfig: (next: MonteCarloConfig) => void;
-  onOpenScenarioBuilder: () => void;
-  onOpenSolverTuning: () => void;
   onRunOptimize: () => void;
   onInjectEmergency: (arrivalMin: number, specialty: Specialty) => void;
   onSimulateOverrun: (caseId: string, overrunMin: number) => void;
@@ -51,9 +47,6 @@ export function DisruptionPanel({
   selectedCaseId,
   solverConfig,
   monteCarloConfig,
-  onChangeMonteCarloConfig,
-  onOpenScenarioBuilder,
-  onOpenSolverTuning,
   onRunOptimize,
   onInjectEmergency,
   onSimulateOverrun,
@@ -99,23 +92,6 @@ export function DisruptionPanel({
         />
 
         <div className="mt-3 flex flex-col gap-2.5">
-          <Button
-            size="md"
-            icon={<SlidersHorizontal />}
-            style={{ width: "100%" }}
-            onClick={onOpenScenarioBuilder}
-          >
-            Scenario Builder (4–20 ORs)
-          </Button>
-
-          <Button
-            size="md"
-            style={{ width: "100%" }}
-            onClick={onOpenSolverTuning}
-          >
-            Tune Weights &amp; Quantile Buffer
-          </Button>
-
           <Button
             variant="filled"
             size="md"
@@ -232,28 +208,11 @@ export function DisruptionPanel({
         {/* Monte Carlo */}
         <div className="mt-3 space-y-2 rounded-2xl border border-violet-500/20 bg-violet-950/20 p-3">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-semibold text-violet-300">Monte Carlo Iterations</span>
+            <span className="font-semibold text-violet-300">Monte Carlo Stress Test</span>
             <span className="font-mono text-[11px] text-slate-300">
               {monteCarloConfig.iterations} runs
             </span>
           </div>
-          <SegmentedControl
-            aria-label="Monte Carlo iterations"
-            size="sm"
-            value={String(monteCarloConfig.iterations)}
-            onValueChange={(v) =>
-              onChangeMonteCarloConfig({
-                ...monteCarloConfig,
-                iterations: Number(v),
-              })
-            }
-            items={[
-              { value: "250", label: "250" },
-              { value: "500", label: "500" },
-              { value: "1000", label: "1K" },
-              { value: "2000", label: "2K" },
-            ]}
-          />
           <Button
             variant="filled"
             tint="#8b5cf6"

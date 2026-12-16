@@ -10,7 +10,7 @@ import {
   Slider,
   Switch,
 } from "glisse";
-import { Download, FileUp, Play, Plus, Save, Trash2 } from "lucide-react";
+import { Download, FileUp, Play, Plus, Trash2 } from "lucide-react";
 import {
   logNormalFromMeanCv,
   type EquipmentType,
@@ -206,14 +206,9 @@ export function SurgicalBacklogPage({
       {/* Top Action Bar */}
       <Glass variant="regular" style={{ borderRadius: 24, padding: 18 }}>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-sm font-semibold">
-              Surgical Backlog &amp; Patient Case Entry ({scenario.cases.length} cases)
-            </h2>
-            <p className="text-xs text-slate-400">
-              Add individual surgeries below or bulk-import via CSV — the CP-SAT solver optimizes directly on your entered data.
-            </p>
-          </div>
+          <p className="text-xs text-slate-400">
+            Add individual surgeries below or bulk-import via CSV ({scenario.cases.length} total cases).
+          </p>
           <div className="flex flex-wrap items-center gap-2">
             <input
               ref={csvInputRef}
@@ -228,14 +223,11 @@ export function SurgicalBacklogPage({
             <Button size="sm" icon={<FileUp />} onClick={() => csvInputRef.current?.click()}>
               Import CSV
             </Button>
-            <Button size="sm" icon={<Save />} loading={saving} onClick={onSaveScenario}>
-              {hasUnsavedChanges ? "Save*" : "Saved"}
-            </Button>
             <Button
               variant="filled"
               size="md"
               icon={<Play />}
-              loading={busyAction}
+              loading={busyAction || saving}
               onClick={onSaveAndOptimize}
             >
               Save &amp; Run CP-SAT Optimizer
